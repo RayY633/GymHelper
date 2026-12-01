@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../domain/training_load.dart';
 
 class WeeklyLoadChart extends StatefulWidget {
@@ -67,12 +68,19 @@ class _WeeklyLoadChartState extends State<WeeklyLoadChart> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${selected.date.month}/${selected.date.day} · 近 $windowDays 天高努力組',
+                    tr("{0}/{1} · 近 {2} 天高努力組", [
+                      selected.date.month,
+                      selected.date.day,
+                      windowDays,
+                    ]),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${selected.unknownSets > 0 ? '至少 ' : ''}${selected.hardSets} 組',
+                    tr("{0}{1} 組", [
+                      selected.unknownSets > 0 ? tr("至少 ") : '',
+                      selected.hardSets,
+                    ]),
                     style: Theme.of(context).textTheme.headlineMedium
                         ?.copyWith(color: color, fontWeight: FontWeight.w600),
                   ),
@@ -89,20 +97,24 @@ class _WeeklyLoadChartState extends State<WeeklyLoadChart> {
         const SizedBox(height: 8),
         Text(
           exceeded
-              ? '超出個人上限 ${selected.hardSets - limit} 組'
+              ? tr("超出個人上限 {0} 組", [selected.hardSets - limit])
               : windowDays != 7
-              ? '依所選 $windowDays 天統計；週上限另以 7 天比較'
+              ? tr("依所選 {0} 天統計；週上限另以 7 天比較", [windowDays])
               : limit == null
-              ? '未設定個人上限'
-              : '個人上限 $limit 組',
+              ? tr("未設定個人上限")
+              : tr("個人上限 {0} 組", [limit]),
           style: TextStyle(color: exceeded ? _yellow : _gray, fontSize: 12),
         ),
         const SizedBox(height: 18),
         Semantics(
           container: true,
           explicitChildNodes: true,
-          label:
-              '近 $windowDays 天高努力組數曲線；最高 $peak 組${limit == null ? '' : '，自訂週上限 $limit 組'}。${hasIncompletePoints ? '含努力程度未知紀錄。' : ''}',
+          label: tr("近 {0} 天高努力組數曲線；最高 {1} 組{2}。{3}", [
+            windowDays,
+            peak,
+            limit == null ? '' : tr("，自訂週上限 {0} 組", [limit]),
+            hasIncompletePoints ? tr("含努力程度未知紀錄。") : '',
+          ]),
           child: SizedBox(
             height: 240,
             child: LineChart(
@@ -140,7 +152,7 @@ class _WeeklyLoadChartState extends State<WeeklyLoadChart> {
                           show: true,
                           alignment: Alignment.topLeft,
                           style: const TextStyle(color: _yellow, fontSize: 10),
-                          labelResolver: (_) => '自訂上限 $limit 組',
+                          labelResolver: (_) => tr("自訂上限 {0} 組", [limit]),
                         ),
                       ),
                   ],
@@ -213,9 +225,19 @@ class _WeeklyLoadChartState extends State<WeeklyLoadChart> {
                       final point = points[spot.spotIndex];
                       final over = limit != null && point.hardSets > limit;
                       return LineTooltipItem(
-                        '${point.date.month}/${point.date.day}\n近 $windowDays 天 ${point.unknownSets > 0 ? '至少 ' : ''}${point.hardSets} 高努力組'
-                        '${point.unknownSets == 0 ? '' : '\n${point.unknownSets} 組努力程度未知'}'
-                        '${over ? '\n超出自訂上限 ${point.hardSets - limit} 組' : ''}',
+                        tr("{0}/{1}\n近 {2} 天 {3}{4} 高努力組{5}{6}", [
+                          point.date.month,
+                          point.date.day,
+                          windowDays,
+                          point.unknownSets > 0 ? tr("至少 ") : '',
+                          point.hardSets,
+                          point.unknownSets == 0
+                              ? ''
+                              : tr("\n{0} 組努力程度未知", [point.unknownSets]),
+                          over
+                              ? tr("\n超出自訂上限 {0} 組", [point.hardSets - limit])
+                              : '',
+                        ]),
                         TextStyle(
                           color: over ? _yellow : Colors.white,
                           fontSize: 12,
@@ -272,18 +294,21 @@ class _WeeklyLoadChartState extends State<WeeklyLoadChart> {
           spacing: 16,
           runSpacing: 8,
           children: [
-            _key(_green, '已記錄高努力組'),
-            if (limit != null) _key(_yellow, '超出自訂上限'),
-            if (hasIncompletePoints) _key(_gray, '含待補紀錄'),
+            _key(_green, tr("已記錄高努力組")),
+            if (limit != null) _key(_yellow, tr("超出自訂上限")),
+            if (hasIncompletePoints) _key(_gray, tr("含待補紀錄")),
           ],
         ),
         const SizedBox(height: 10),
         Text(
           selected.unknownSets > 0
-              ? '此日期的近 $windowDays 天另有 ${selected.unknownSets} 組努力程度未知，曲線為已知組數下限。'
+              ? tr("此日期的近 {0} 天另有 {1} 組努力程度未知，曲線為已知組數下限。", [
+                  windowDays,
+                  selected.unknownSets,
+                ])
               : windowDays == 1
-              ? '各點為當日的已記錄高努力組數。'
-              : '各點為當日與前 ${windowDays - 1} 天的已記錄高努力組數。',
+              ? tr("各點為當日的已記錄高努力組數。")
+              : tr("各點為當日與前 {0} 天的已記錄高努力組數。", [windowDays - 1]),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

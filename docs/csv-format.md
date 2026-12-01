@@ -11,9 +11,13 @@ doubled embedded quotation marks. Embedded newlines are valid CSV. Read it
 with a CSV parser rather than splitting lines or commas manually.
 
 Every row has `format_version=gymhelper_csv_v1` and a `record_type`. The file
-contains a Chinese data dictionary in `field_definition` rows and a `file_info`
+contains a data dictionary in the selected interface language in
+`field_definition` rows and a `file_info`
 row explaining units, missing values, and interpretation. These rows are
-documentation, not workout observations. `record_id` identifies an entity
+documentation, not workout observations. Column names, record types, IDs and
+measurements are language-independent; files exported in one language can be
+loaded while another language is selected. User-entered text is not translated.
+`record_id` identifies an entity
 within its record type. Preserve IDs to restore relationships.
 
 | record_type | Meaning | Parent relationship |

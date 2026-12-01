@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../data/training_execution_repository.dart';
 import '../domain/training_cycle.dart';
 import '../domain/training_execution.dart';
@@ -190,19 +191,22 @@ class _ExerciseTimerScreenState extends State<ExerciseTimerScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${widget.exercise.bodyParts.join('、')}  ·  '
-                      '$plannedSets 組 × $targetReps 次',
+                      tr("{0}  ·  {1} 組 × {2} 次", [
+                        widget.exercise.bodyParts.join(tr('、')),
+                        plannedSets,
+                        targetReps,
+                      ]),
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                     const SizedBox(height: 48),
                     Text(
                       isComplete
-                          ? '動作完成'
+                          ? tr("動作完成")
                           : _resting
-                          ? '休息時間'
+                          ? tr("休息時間")
                           : _active
-                          ? '第 $setNumber 組進行中'
-                          : '準備開始',
+                          ? tr("第 {0} 組進行中", [setNumber])
+                          : tr("準備開始"),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
@@ -220,7 +224,7 @@ class _ExerciseTimerScreenState extends State<ExerciseTimerScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(
-                          '第 ${setNumber + 1} 組 / $plannedSets 組',
+                          tr("第 {0} 組 / {1} 組", [setNumber + 1, plannedSets]),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -228,8 +232,14 @@ class _ExerciseTimerScreenState extends State<ExerciseTimerScreen> {
                       const SizedBox(height: 12),
                       Text(
                         _elapsed.inSeconds < movement!.restSeconds!
-                            ? '本次目標 ${movement.restSeconds} 秒 · 剩餘 ${movement.restSeconds! - _elapsed.inSeconds} 秒'
-                            : '本次目標 ${movement.restSeconds} 秒 · 已超出 ${_elapsed.inSeconds - movement.restSeconds!} 秒',
+                            ? tr("本次目標 {0} 秒 · 剩餘 {1} 秒", [
+                                movement.restSeconds,
+                                movement.restSeconds! - _elapsed.inSeconds,
+                              ])
+                            : tr("本次目標 {0} 秒 · 已超出 {1} 秒", [
+                                movement.restSeconds,
+                                _elapsed.inSeconds - movement.restSeconds!,
+                              ]),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: _elapsed.inSeconds >= movement.restSeconds!
@@ -240,7 +250,11 @@ class _ExerciseTimerScreenState extends State<ExerciseTimerScreen> {
                     ],
                     const SizedBox(height: 20),
                     Text(
-                      '本次重量：${movement?.workingWeightKg == null ? '未設定' : '${movement!.workingWeightKg} kg'}\n結束每組時確認使用重量與實際次數；休息會計時至下一組開始。',
+                      tr("本次重量：{0}\n結束每組時確認使用重量與實際次數；休息會計時至下一組開始。", [
+                        movement?.workingWeightKg == null
+                            ? tr("未設定")
+                            : '${movement!.workingWeightKg} kg',
+                      ]),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 32),
@@ -259,14 +273,16 @@ class _ExerciseTimerScreenState extends State<ExerciseTimerScreen> {
                       FilledButton.icon(
                         onPressed: _busy ? null : _finishSet,
                         icon: const Icon(Icons.stop_circle_outlined),
-                        label: const Text('結束本組'),
+                        label: Text(tr("結束本組")),
                       )
                     else if (!isComplete)
                       FilledButton.icon(
                         onPressed: _busy ? null : _startSet,
                         icon: const Icon(Icons.play_arrow),
                         label: Text(
-                          _resting ? '開始第 ${setNumber + 1} 組' : '開始第 1 組',
+                          _resting
+                              ? tr("開始第 {0} 組", [setNumber + 1])
+                              : tr("開始第 1 組"),
                         ),
                       ),
                   ],

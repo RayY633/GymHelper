@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../data/training_cycle_repository.dart';
 import '../data/training_execution_repository.dart';
 import '../data/training_plan_repository.dart';
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   bool _syncing = false;
   bool _transferring = false;
+  int _languageSelectionRevision = 0;
   final _dataTransfer = DataTransferRepository();
   final _transferFiles = DataTransferFiles();
   int _tab = 0;
@@ -62,9 +64,9 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _syncing = true);
     try {
       final count = await _workoutRepository.syncPending();
-      _showMessage('已同步 $count 筆資料');
+      _showMessage(tr("已同步 {0} 筆資料", [count]));
     } catch (error) {
-      _showMessage('同步失敗，資料已保留在本機：$error');
+      _showMessage(tr("同步失敗，資料已保留在本機：{0}", [error]));
     } finally {
       if (mounted) setState(() => _syncing = false);
     }
@@ -77,41 +79,44 @@ class _HomeScreenState extends State<HomeScreen> {
       final document = await _transferFiles.pickCsv();
       if (document == null || !mounted) return;
       if (document.count == 0) {
-        _showMessage('CSV 沒有可載入的資料');
+        _showMessage(tr("CSV 沒有可載入的資料"));
         return;
       }
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('載入資料'),
+          title: Text(tr("載入資料")),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('將合併以下資料。相同紀錄會略過；同一 ID 的內容若不同，整份檔案將停止載入，不會覆寫本機資料。'),
+                Text(tr("將合併以下資料。相同紀錄會略過；同一 ID 的內容若不同，整份檔案將停止載入，不會覆寫本機資料。")),
                 const SizedBox(height: 16),
                 for (final spec in specs)
                   if (document.tables[spec.table]!.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
-                        '${spec.label}：${document.tables[spec.table]!.length} 筆',
+                        tr("{0}：{1} 筆", [
+                          tr(spec.label),
+                          document.tables[spec.table]!.length,
+                        ]),
                       ),
                     ),
                 const SizedBox(height: 12),
-                const Text('提醒設定會保留；載入不會自動啟用通知。'),
+                Text(tr("提醒設定會保留；載入不會自動啟用通知。")),
               ],
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
+              child: Text(tr("取消")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('載入'),
+              child: Text(tr("載入")),
             ),
           ],
         ),
@@ -122,11 +127,13 @@ class _HomeScreenState extends State<HomeScreen> {
       await _reload();
       // Rebuild the active analytics screen after importing new records.
       if (mounted) setState(() => _analyticsRevision++);
-      _showMessage('已載入 ${result.inserted} 筆，略過 ${result.skipped} 筆重複資料');
+      _showMessage(
+        tr("已載入 {0} 筆，略過 {1} 筆重複資料", [result.inserted, result.skipped]),
+      );
     } on FormatException catch (error) {
-      _showMessage('載入失敗：${error.message}');
+      _showMessage(tr("載入失敗：{0}", [error.message]));
     } catch (_) {
-      _showMessage('載入失敗，請確認 CSV 格式與資料關聯；本機資料未變更');
+      _showMessage(tr("載入失敗，請確認 CSV 格式與資料關聯；本機資料未變更"));
     } finally {
       if (mounted) setState(() => _transferring = false);
     }
@@ -138,10 +145,10 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final csv = await _dataTransfer.exportCsv();
       if (await _transferFiles.saveCsv(csv)) {
-        _showMessage('CSV 已匯出，包含全部本機資料與欄位說明');
+        _showMessage(tr("CSV 已匯出，包含全部本機資料與欄位說明"));
       }
     } catch (_) {
-      _showMessage('無法匯出 CSV，請再試一次');
+      _showMessage(tr("無法匯出 CSV，請再試一次"));
     } finally {
       if (mounted) setState(() => _transferring = false);
     }
@@ -178,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (error) {
       if (!mounted || request != _loadRequest) return;
       setState(() => _loading = false);
-      _showMessage('載入資料失敗：$error');
+      _showMessage(tr("載入資料失敗：{0}", [error]));
     }
   }
 
@@ -193,9 +200,9 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await _planRepository.save(plan);
       await _reload();
-      _showMessage('訓練計劃已保存');
+      _showMessage(tr("訓練計劃已保存"));
     } catch (error) {
-      _showMessage('無法保存計劃：$error');
+      _showMessage(tr("無法保存計劃：{0}", [error]));
     }
   }
 
@@ -208,9 +215,9 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await _cycleRepository.save(cycle);
       await _reload();
-      _showMessage('訓練週期已建立');
+      _showMessage(tr("訓練週期已建立"));
     } catch (error) {
-      _showMessage('無法建立週期：$error');
+      _showMessage(tr("無法建立週期：{0}", [error]));
     }
   }
 
@@ -223,7 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
         })
         .toList(growable: false);
     if (_plans.isEmpty || eligibleCycles.isEmpty) {
-      _showMessage(_plans.isEmpty ? '請先建立訓練計劃' : '選定日期沒有涵蓋中的週期，請先建立週期');
+      _showMessage(_plans.isEmpty ? tr("請先建立訓練計劃") : tr("選定日期沒有涵蓋中的週期，請先建立週期"));
       return;
     }
     final selection = await showDialog<_ScheduleSelection>(
@@ -255,9 +262,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
       await _reload();
-      _showMessage('已加入日曆');
+      _showMessage(tr("已加入日曆"));
     } catch (error) {
-      _showMessage('無法加入日曆：$error');
+      _showMessage(tr("無法加入日曆：{0}", [error]));
     }
   }
 
@@ -316,11 +323,11 @@ class _HomeScreenState extends State<HomeScreen> {
               actions: [
                 TextButton(
                   onPressed: _transferring || _syncing ? null : _importData,
-                  child: const Text('載入資料'),
+                  child: Text(tr("載入資料")),
                 ),
                 TextButton(
                   onPressed: _transferring || _syncing ? null : _exportData,
-                  child: const Text('匯出資料'),
+                  child: Text(tr("匯出資料")),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -357,22 +364,22 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
-            label: '首頁',
+            label: tr("首頁"),
           ),
           NavigationDestination(
             icon: Icon(Icons.assignment_outlined),
             selectedIcon: Icon(Icons.assignment),
-            label: '計劃',
+            label: tr("計劃"),
           ),
-          NavigationDestination(icon: Icon(Icons.show_chart), label: '趨勢'),
+          NavigationDestination(icon: Icon(Icons.show_chart), label: tr("趨勢")),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
-            label: '我的',
+            label: tr("我的"),
           ),
         ],
       ),
@@ -403,33 +410,56 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Icon(Icons.person_outline, size: 34),
       ),
       const SizedBox(height: 16),
-      const Text(
-        '我的訓練',
+      Text(
+        tr("我的訓練"),
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
       ),
       const SizedBox(height: 6),
-      const Text(
-        '本機紀錄',
+      Text(
+        tr("本機紀錄"),
         textAlign: TextAlign.center,
         style: TextStyle(color: Color(0xFF979DA5)),
       ),
       const SizedBox(height: 32),
+      DropdownButtonFormField<AppLanguage>(
+        key: ValueKey((
+          LanguageController.instance.language,
+          _languageSelectionRevision,
+        )),
+        initialValue: LanguageController.instance.language,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: tr('語言')),
+        items: [
+          for (final language in AppLanguage.values)
+            DropdownMenuItem(value: language, child: Text(language.nativeName)),
+        ],
+        onChanged: (language) async {
+          if (language == null) return;
+          try {
+            await LanguageController.instance.select(language);
+          } catch (_) {
+            _showMessage(tr('無法儲存語言設定'));
+            if (mounted) setState(() => _languageSelectionRevision++);
+          }
+        },
+      ),
+      const SizedBox(height: 20),
       ListTile(
         leading: const Icon(Icons.assignment_outlined),
-        title: const Text('訓練計劃'),
+        title: Text(tr("訓練計劃")),
         trailing: Text('${_plans.length}'),
       ),
       const Divider(),
       ListTile(
         leading: const Icon(Icons.calendar_month_outlined),
-        title: const Text('訓練週期'),
+        title: Text(tr("訓練週期")),
         trailing: Text('${_cycles.length}'),
       ),
       const Divider(),
       ListTile(
         leading: const Icon(Icons.check_circle_outline),
-        title: const Text('已完成計劃'),
+        title: Text(tr("已完成計劃")),
         trailing: Text(
           '${_cycles.expand((cycle) => cycle.entries).where((entry) => entry.completed).length}',
         ),
@@ -437,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const Divider(),
       ListTile(
         leading: const Icon(Icons.sync),
-        title: Text(_syncing ? '同步中' : '同步資料'),
+        title: Text(_syncing ? tr("同步中") : tr("同步資料")),
         trailing: const Icon(Icons.chevron_right),
         onTap: _syncing || _transferring ? null : _sync,
       ),
@@ -450,16 +480,16 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         _SectionHeading(
           number: '01',
-          title: '訓練計劃',
+          title: tr("訓練計劃"),
           trailing: FilledButton.icon(
             onPressed: _createPlan,
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('新增計劃'),
+            label: Text(tr("新增計劃")),
           ),
         ),
         const SizedBox(height: 8),
         if (_plans.isEmpty)
-          const _EmptyLine(text: '尚未建立計劃')
+          _EmptyLine(text: tr("尚未建立計劃"))
         else
           ..._plans.map((plan) => _PlanListRow(plan: plan)),
       ],
@@ -472,17 +502,17 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         _SectionHeading(
           number: '02',
-          title: '訓練週期',
+          title: tr("訓練週期"),
           trailing: OutlinedButton.icon(
             onPressed: _createCycle,
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('建立週期'),
+            label: Text(tr("建立週期")),
           ),
         ),
         if (_cycles.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
-            child: _EmptyLine(text: '建立週期後即可安排日曆計劃'),
+            child: _EmptyLine(text: tr("建立週期後即可安排日曆計劃")),
           )
         else ...[
           const SizedBox(height: 8),
@@ -504,12 +534,12 @@ class _HomeScreenState extends State<HomeScreen> {
               TextButton.icon(
                 onPressed: _assignPlanToDate,
                 icon: const Icon(Icons.event_available, size: 18),
-                label: const Text('安排計劃'),
+                label: Text(tr("安排計劃")),
               ),
             ],
           ),
           if (_calendarEntries.isEmpty)
-            const _EmptyLine(text: '此日期沒有安排')
+            _EmptyLine(text: tr("此日期沒有安排"))
           else
             ..._calendarEntries.map(
               (entry) => _CalendarEntryRow(
@@ -531,8 +561,8 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: Text(
                 DateUtils.isSameDay(_selectedDate, DateTime.now())
-                    ? '今日訓練'
-                    : '當日訓練',
+                    ? tr("今日訓練")
+                    : tr("當日訓練"),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
@@ -540,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             Text(
-              '${_todayItems.length} 項',
+              tr("{0} 項", [_todayItems.length]),
               style: const TextStyle(color: Color(0xFF979DA5), fontSize: 12),
             ),
           ],
@@ -553,14 +583,14 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Icon(Icons.event_note_outlined, color: Color(0xFF979DA5)),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '當日沒有安排訓練',
+                    tr("當日沒有安排訓練"),
                     style: TextStyle(color: Color(0xFF979DA5)),
                   ),
                 ),
                 IconButton(
-                  tooltip: '安排計劃',
+                  tooltip: tr("安排計劃"),
                   onPressed: () => setState(() => _tab = 1),
                   icon: const Icon(Icons.add),
                 ),
@@ -576,7 +606,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildTodayPlan(_TodayItem item) {
     final plan = item.plan;
     if (plan == null) {
-      return _EmptyLine(text: '找不到計劃：${item.entry.planId}');
+      return _EmptyLine(text: tr("找不到計劃：{0}", [item.entry.planId]));
     }
     final complete = item.entry.completed;
     final exercises =
@@ -611,7 +641,9 @@ class _HomeScreenState extends State<HomeScreen> {
           color: complete ? const Color(0xFFBCDF75) : const Color(0xFFF0C663),
         ),
         title: Text(plan.name),
-        subtitle: Text('${exercises.length} 個動作${complete ? ' · 已完成' : ''}'),
+        subtitle: Text(
+          tr("{0} 個動作{1}", [exercises.length, complete ? tr(" · 已完成") : '']),
+        ),
         children: [
           ...exercises.map((exercise) => _buildMovementRow(item, exercise)),
           Padding(
@@ -621,10 +653,10 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icon(complete ? Icons.compare_arrows : Icons.play_arrow),
               label: Text(
                 complete
-                    ? '查看計劃對比'
+                    ? tr("查看計劃對比")
                     : item.execution == null
-                    ? '開始訓練'
-                    : '繼續訓練',
+                    ? tr("開始訓練")
+                    : tr("繼續訓練"),
               ),
             ),
           ),
@@ -658,10 +690,13 @@ class _HomeScreenState extends State<HomeScreen> {
         (recorded.status == 'active' || recorded.status == 'resting');
     final blocked = busyMovement != null && !isCurrent;
     final finished = recorded?.status == 'completed';
-    final subtitle =
-        '${recorded?.plannedSets ?? exercise.sets} 組 × '
-        '${recorded?.targetReps ?? exercise.reps} 次'
-        '${exercise.bodyParts.isEmpty ? '' : ' · ${exercise.bodyParts.join('、')}'}';
+    final subtitle = tr("{0} 組 × {1} 次{2}", [
+      recorded?.plannedSets ?? exercise.sets,
+      recorded?.targetReps ?? exercise.reps,
+      exercise.bodyParts.isEmpty
+          ? ''
+          : ' · ${exercise.bodyParts.join(tr('、'))}',
+    ]);
 
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 8, right: 4),
@@ -674,7 +709,7 @@ class _HomeScreenState extends State<HomeScreen> {
       title: Text(exercise.name),
       subtitle: Text(subtitle),
       trailing: finished
-          ? const Text('完成')
+          ? Text(tr("完成"))
           : FilledButton.tonal(
               onPressed: item.entry.completed || blocked
                   ? null
@@ -682,11 +717,11 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Text(
                 isCurrent
                     ? recorded.status == 'resting'
-                          ? '休息中'
-                          : '計時中'
+                          ? tr("休息中")
+                          : tr("計時中")
                     : blocked
-                    ? '稍後'
-                    : '開始',
+                    ? tr("稍後")
+                    : tr("開始"),
               ),
             ),
     );
@@ -776,7 +811,7 @@ class _PlanListRow extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.view_list_outlined),
         title: Text(plan.name),
-        subtitle: Text('${plan.exercises.length} 個訓練動作'),
+        subtitle: Text(tr("{0} 個訓練動作", [plan.exercises.length])),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => showModalBottomSheet<void>(
           context: context,
@@ -793,8 +828,11 @@ class _PlanListRow extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(exercise.name),
                     subtitle: Text(
-                      '${exercise.bodyParts.join('、')} · '
-                      '${exercise.sets} 組 × ${exercise.reps} 次',
+                      tr("{0} · {1} 組 × {2} 次", [
+                        exercise.bodyParts.join(tr('、')),
+                        exercise.sets,
+                        exercise.reps,
+                      ]),
                     ),
                   ),
                 ),
@@ -821,11 +859,11 @@ class _CalendarEntryRow extends StatelessWidget {
       entry.completed ? Icons.check_circle : Icons.event_note,
       color: entry.completed ? const Color(0xFFBCDF75) : null,
     ),
-    title: Text(plan?.name ?? '訓練計劃'),
+    title: Text(plan?.name ?? tr("訓練計劃")),
     subtitle: entry.reminderTime == null
         ? Text(entry.cycleName ?? '')
         : Text('${entry.reminderTime} · ${entry.reminderMessage}'),
-    trailing: entry.completed ? const Text('完成') : null,
+    trailing: entry.completed ? Text(tr("完成")) : null,
   );
 }
 
@@ -853,7 +891,7 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
   void _save() {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = '請輸入計劃名稱');
+      setState(() => _error = tr("請輸入計劃名稱"));
       return;
     }
     final exercises = <TrainingPlanExercise>[];
@@ -879,7 +917,7 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
                   weight > 2000) ||
           draft.rest.text.trim().isNotEmpty &&
               (rest == null || rest < 0 || rest > 3600)) {
-        setState(() => _error = '目標重量需為 0–2000 kg；組間休息需為 0–3600 秒，或留空');
+        setState(() => _error = tr("目標重量需為 0–2000 kg；組間休息需為 0–3600 秒，或留空"));
         return;
       }
       if (exerciseName.isEmpty ||
@@ -888,7 +926,7 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
           reps == null ||
           sets < 1 ||
           reps < 1) {
-        setState(() => _error = '請完成每個動作的名稱、部位、組數和次數');
+        setState(() => _error = tr("請完成每個動作的名稱、部位、組數和次數"));
         return;
       }
       exercises.add(
@@ -916,11 +954,11 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('新增訓練計劃', style: Theme.of(context).textTheme.titleLarge),
+            Text(tr("新增訓練計劃"), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: '計劃名稱'),
+              decoration: InputDecoration(labelText: tr("計劃名稱")),
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 16),
@@ -937,10 +975,10 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text('動作 ${index + 1}')),
+                              Expanded(child: Text(tr("動作 {0}", [index + 1]))),
                               if (_drafts.length > 1)
                                 IconButton(
-                                  tooltip: '移除動作',
+                                  tooltip: tr("移除動作"),
                                   onPressed: () => setState(() {
                                     _drafts.removeAt(index).dispose();
                                   }),
@@ -950,16 +988,14 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
                           ),
                           TextField(
                             controller: draft.name,
-                            decoration: const InputDecoration(
-                              labelText: '動作名稱',
-                            ),
+                            decoration: InputDecoration(labelText: tr("動作名稱")),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: draft.bodyParts,
-                            decoration: const InputDecoration(
-                              labelText: '訓練部位',
-                              hintText: '例如：胸、三頭肌',
+                            decoration: InputDecoration(
+                              labelText: tr("訓練部位"),
+                              hintText: tr("例如：胸、三頭肌"),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -968,16 +1004,16 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration: const InputDecoration(
-                              labelText: '目標重量（kg，可留空）',
+                            decoration: InputDecoration(
+                              labelText: tr("目標重量（kg，可留空）"),
                             ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: draft.rest,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: '組間休息（秒，可留空）',
+                            decoration: InputDecoration(
+                              labelText: tr("組間休息（秒，可留空）"),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -987,8 +1023,8 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
                                 child: TextField(
                                   controller: draft.sets,
                                   keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    labelText: '組數',
+                                  decoration: InputDecoration(
+                                    labelText: tr("組數"),
                                   ),
                                 ),
                               ),
@@ -997,8 +1033,8 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
                                 child: TextField(
                                   controller: draft.reps,
                                   keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    labelText: '每組次數',
+                                  decoration: InputDecoration(
+                                    labelText: tr("每組次數"),
                                   ),
                                 ),
                               ),
@@ -1012,7 +1048,7 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
                     onPressed: () =>
                         setState(() => _drafts.add(_ExerciseDraft())),
                     icon: const Icon(Icons.add),
-                    label: const Text('新增動作'),
+                    label: Text(tr("新增動作")),
                   ),
                 ],
               ),
@@ -1027,7 +1063,7 @@ class _PlanEditorSheetState extends State<_PlanEditorSheet> {
               ),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(onPressed: _save, child: const Text('保存計劃')),
+              child: FilledButton(onPressed: _save, child: Text(tr("保存計劃"))),
             ),
           ],
         ),
@@ -1096,7 +1132,7 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
   void _save() {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = '請輸入週期名稱');
+      setState(() => _error = tr("請輸入週期名稱"));
       return;
     }
     Navigator.pop(
@@ -1112,18 +1148,18 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('建立訓練週期'),
+    title: Text(tr("建立訓練週期")),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         TextField(
           controller: _nameController,
-          decoration: const InputDecoration(labelText: '週期名稱'),
+          decoration: InputDecoration(labelText: tr("週期名稱")),
         ),
         const SizedBox(height: 8),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('開始日期'),
+          title: Text(tr("開始日期")),
           trailing: TextButton(
             onPressed: () => _pickDate(start: true),
             child: Text(_formatDate(_startsOn)),
@@ -1131,7 +1167,7 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('結束日期'),
+          title: Text(tr("結束日期")),
           trailing: TextButton(
             onPressed: () => _pickDate(start: false),
             child: Text(_formatDate(_endsOn)),
@@ -1147,9 +1183,9 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(tr("取消")),
       ),
-      FilledButton(onPressed: _save, child: const Text('建立')),
+      FilledButton(onPressed: _save, child: Text(tr("建立"))),
     ],
   );
 }
@@ -1194,7 +1230,7 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
   void _save() {
     final message = _messageController.text.trim();
     if (_remind && message.isEmpty) {
-      setState(() => _error = '請輸入提醒訊息');
+      setState(() => _error = tr("請輸入提醒訊息"));
       return;
     }
     Navigator.pop(
@@ -1213,14 +1249,14 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('安排 ${_formatDate(widget.date)}'),
+    title: Text(tr("安排 {0}", [_formatDate(widget.date)])),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           DropdownButtonFormField<String>(
             initialValue: _cycleId,
-            decoration: const InputDecoration(labelText: '訓練週期'),
+            decoration: InputDecoration(labelText: tr("訓練週期")),
             items: widget.cycles
                 .map(
                   (cycle) => DropdownMenuItem(
@@ -1236,7 +1272,7 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _planId,
-            decoration: const InputDecoration(labelText: '訓練計劃'),
+            decoration: InputDecoration(labelText: tr("訓練計劃")),
             items: widget.plans
                 .map(
                   (plan) =>
@@ -1250,14 +1286,14 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
           if (!kIsWeb)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('設定提醒'),
+              title: Text(tr("設定提醒")),
               value: _remind,
               onChanged: (value) => setState(() => _remind = value),
             ),
           if (_remind) ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('提醒時間'),
+              title: Text(tr("提醒時間")),
               trailing: TextButton(
                 onPressed: _pickTime,
                 child: Text(_reminderTime.format(context)),
@@ -1265,7 +1301,7 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
             ),
             TextField(
               controller: _messageController,
-              decoration: const InputDecoration(labelText: '提醒訊息'),
+              decoration: InputDecoration(labelText: tr("提醒訊息")),
               maxLength: 200,
             ),
           ],
@@ -1280,9 +1316,9 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(tr("取消")),
       ),
-      FilledButton(onPressed: _save, child: const Text('加入日曆')),
+      FilledButton(onPressed: _save, child: Text(tr("加入日曆"))),
     ],
   );
 }

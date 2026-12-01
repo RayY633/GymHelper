@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../domain/training_execution.dart';
 
 class SessionComparison extends StatelessWidget {
@@ -28,23 +29,25 @@ class SessionComparison extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                '計劃與實際',
+                tr("計劃與實際"),
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
             ),
-            Text('${finished.length}/$planned 組'),
+            Text(tr("{0}/{1} 組", [finished.length, planned])),
           ],
         ),
         const SizedBox(height: 12),
         Text(
-          measured.isEmpty ? '負荷量尚未記錄' : '已記錄負荷量 ${_number(volume)} kg·次',
+          measured.isEmpty
+              ? tr("負荷量尚未記錄")
+              : tr("已記錄負荷量 {0} kg·次", [_number(volume)]),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 6),
         Text(
-          '重量／次數完整 ${measured.length}/${finished.length} 組',
+          tr("重量／次數完整 {0}/{1} 組", [measured.length, finished.length]),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 24),
@@ -63,31 +66,40 @@ class SessionComparison extends StatelessWidget {
           Text(movement.name, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Text(
-            '原訂 ${movement.plannedSets} 組 × ${movement.targetReps} 次',
+            tr("原訂 {0} 組 × {1} 次", [movement.plannedSets, movement.targetReps]),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           Text(
-            '目標重量 ${movement.targetWeightKg == null ? '未設定' : '${_number(movement.targetWeightKg!)} kg'} · '
-            '組間休息 ${movement.targetRestSeconds == null ? '未設定' : '${movement.targetRestSeconds} 秒'}',
+            tr("目標重量 {0} · 組間休息 {1}", [
+              movement.targetWeightKg == null
+                  ? tr("未設定")
+                  : '${_number(movement.targetWeightKg!)} kg',
+              movement.targetRestSeconds == null
+                  ? tr("未設定")
+                  : tr("{0} 秒", [movement.targetRestSeconds]),
+            ]),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           if (sets.isEmpty)
-            const Text('尚無已完成組')
+            Text(tr("尚無已完成組"))
           else
             ...sets.map((set) {
               final rest = set.restDuration;
               final restLabel = rest != null
-                  ? '${rest.inSeconds} 秒'
+                  ? tr("{0} 秒", [rest.inSeconds])
                   : set.restStartedAt != null
-                  ? '休息中'
-                  : '不適用';
+                  ? tr("休息中")
+                  : tr("不適用");
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Divider(height: 24),
                   Text(
-                    '第 ${set.setNumber} 組${set.isWarmup ? ' · 熱身' : ''}',
+                    tr("第 {0} 組{1}", [
+                      set.setNumber,
+                      set.isWarmup ? tr(" · 熱身") : '',
+                    ]),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 10),
@@ -96,9 +108,9 @@ class SessionComparison extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _ComparisonValue(
-                          label: '實際重量',
+                          label: tr("實際重量"),
                           value: set.weightKg == null
-                              ? '未記錄'
+                              ? tr("未記錄")
                               : '${_number(set.weightKg!)} kg',
                           difference: _difference(
                             set.weightKg,
@@ -110,28 +122,28 @@ class SessionComparison extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _ComparisonValue(
-                          label: '實際次數',
+                          label: tr("實際次數"),
                           value: set.actualReps == null
-                              ? '未記錄'
-                              : '${set.actualReps} 次',
+                              ? tr("未記錄")
+                              : tr("{0} 次", [set.actualReps]),
                           difference: _difference(
                             set.actualReps,
                             movement.targetReps,
-                            '次',
+                            tr("次"),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: _ComparisonValue(
-                          label: '組後休息',
+                          label: tr("組後休息"),
                           value: restLabel,
                           difference: rest == null
                               ? null
                               : _difference(
                                   rest.inSeconds,
                                   movement.targetRestSeconds,
-                                  '秒',
+                                  tr("秒"),
                                 ),
                         ),
                       ),
@@ -147,10 +159,10 @@ class SessionComparison extends StatelessWidget {
 
   String? _difference(num? actual, num? target, String unit) {
     if (actual == null) return null;
-    if (target == null) return '未設定目標';
+    if (target == null) return tr("未設定目標");
     final delta = actual - target;
     return delta == 0
-        ? '符合計劃'
+        ? tr("符合計劃")
         : '${delta > 0 ? '+' : ''}${_number(delta)} $unit';
   }
 

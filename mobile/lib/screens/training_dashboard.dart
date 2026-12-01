@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../domain/training_cycle.dart';
 import '../domain/training_plan.dart';
 
@@ -51,7 +52,7 @@ class TrainingDashboard extends StatelessWidget {
       Row(
         children: [
           IconButton.filledTonal(
-            tooltip: '我的紀錄',
+            tooltip: tr("我的紀錄"),
             onPressed: onProfile,
             icon: const Icon(Icons.person_outline),
           ),
@@ -60,7 +61,7 @@ class TrainingDashboard extends StatelessWidget {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: '前一天',
+                  tooltip: tr("前一天"),
                   onPressed: !date.isAfter(DateTime(2000))
                       ? null
                       : () => onDateSelected(
@@ -73,14 +74,18 @@ class TrainingDashboard extends StatelessWidget {
                     onPressed: () => _pickDate(context),
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
                     child: Text(
-                      '週${_days[date.weekday - 1]}，${date.month}月${date.day}日',
+                      tr("週{0}，{1}月{2}日", [
+                        tr(_days[date.weekday - 1]),
+                        date.month,
+                        date.day,
+                      ]),
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 13),
                     ),
                   ),
                 ),
                 IconButton(
-                  tooltip: '後一天',
+                  tooltip: tr("後一天"),
                   onPressed: !date.isBefore(DateTime(2100))
                       ? null
                       : () => onDateSelected(
@@ -100,13 +105,13 @@ class TrainingDashboard extends StatelessWidget {
           child: Column(
             children: [
               IconButton.outlined(
-                tooltip: '新增計劃',
+                tooltip: tr("新增計劃"),
                 onPressed: onPlans,
                 iconSize: 36,
                 icon: const Icon(Icons.add),
               ),
               const SizedBox(height: 12),
-              const Text('尚未建立訓練計劃', style: TextStyle(color: _muted)),
+              Text(tr("尚未建立訓練計劃"), style: TextStyle(color: _muted)),
             ],
           ),
         )
@@ -129,10 +134,10 @@ class TrainingDashboard extends StatelessWidget {
                       scheduled.isNotEmpty &&
                       scheduled.every((entry) => entry.completed);
                   final label = scheduled.isEmpty
-                      ? '未安排'
+                      ? tr("未安排")
                       : complete
-                      ? '已完成'
-                      : '未完成';
+                      ? tr("已完成")
+                      : tr("未完成");
                   final color = complete
                       ? _lime
                       : scheduled.isEmpty
@@ -193,7 +198,7 @@ class TrainingDashboard extends StatelessWidget {
       TextButton.icon(
         onPressed: onTrends,
         icon: const Icon(Icons.insights, size: 18),
-        label: const Text('查看分析'),
+        label: Text(tr("查看分析")),
       ),
     ],
   );
@@ -220,14 +225,14 @@ class TrainingDashboard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '本週概覽',
+                  tr("本週概覽"),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
               Text(
-                '${completedDays.where((done) => done).length} / 7 天',
+                tr("{0} / 7 天", [completedDays.where((done) => done).length]),
                 style: const TextStyle(color: _muted, fontSize: 12),
               ),
             ],
@@ -246,10 +251,10 @@ class TrainingDashboard extends StatelessWidget {
               final complete = completedDays[index];
               final selected = DateUtils.isSameDay(day, date);
               final status = complete
-                  ? '已完成'
+                  ? tr("已完成")
                   : scheduled.isEmpty
-                  ? '未安排'
-                  : '未完成';
+                  ? tr("未安排")
+                  : tr("未完成");
               final color = complete
                   ? _lime
                   : scheduled.isNotEmpty
@@ -257,7 +262,7 @@ class TrainingDashboard extends StatelessWidget {
                   : const Color(0xFF454A51);
               return Expanded(
                 child: Semantics(
-                  label: '${day.month}月${day.day}日，$status',
+                  label: tr("{0}月{1}日，{2}", [day.month, day.day, status]),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(4),
                     onTap: () => onDateSelected(day),
@@ -266,7 +271,7 @@ class TrainingDashboard extends StatelessWidget {
                       child: Column(
                         children: [
                           Text(
-                            '週${_days[index]}',
+                            tr("週{0}", [tr(_days[index])]),
                             style: TextStyle(
                               fontSize: 11,
                               color: selected ? Colors.white : _muted,

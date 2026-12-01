@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../data/training_execution_repository.dart';
 import '../domain/training_cycle.dart';
 import '../domain/training_execution.dart';
@@ -86,7 +87,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
         setState(() {
           _loading = false;
           _loadFailed = true;
-          _error = '無法載入訓練：$error';
+          _error = tr("無法載入訓練：{0}", [error]);
         });
       }
     }
@@ -121,7 +122,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
       setState(() => _execution = execution);
       return true;
     } catch (error) {
-      if (mounted) setState(() => _error = '無法開始訓練：$error');
+      if (mounted) setState(() => _error = tr("無法開始訓練：{0}", [error]));
       return false;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -183,10 +184,10 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
       appBar: AppBar(
         title: Text(
           completed
-              ? '訓練完成'
+              ? tr("訓練完成")
               : execution == null
-              ? '開始訓練'
-              : '訓練進行中',
+              ? tr("開始訓練")
+              : tr("訓練進行中"),
         ),
       ),
       body: _loading
@@ -198,14 +199,14 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_error ?? '無法載入訓練'),
+                    Text(_error ?? tr("無法載入訓練")),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () {
                         setState(() => _loading = true);
                         _load();
                       },
-                      child: const Text('重試'),
+                      child: Text(tr("重試")),
                     ),
                   ],
                 ),
@@ -232,14 +233,14 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                       const SizedBox(height: 20),
                       if (execution != null) ...[
                         SegmentedButton<_SessionView>(
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: _SessionView.training,
-                              label: Text('訓練'),
+                              label: Text(tr("訓練")),
                             ),
                             ButtonSegment(
                               value: _SessionView.comparison,
-                              label: Text('計劃對比'),
+                              label: Text(tr("計劃對比")),
                             ),
                           ],
                           selected: {_view},
@@ -259,7 +260,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                           ),
                         ),
                       if (execution == null && widget.calendarEntry.completed)
-                        const Text('此計劃已完成，但沒有可對比的逐組紀錄')
+                        Text(tr("此計劃已完成，但沒有可對比的逐組紀錄"))
                       else if (_view == _SessionView.comparison &&
                           execution != null)
                         SessionComparison(execution: execution)
@@ -281,10 +282,10 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                                   ),
                                   label: Text(
                                     _busy
-                                        ? '儲存中'
+                                        ? tr("儲存中")
                                         : execution == null
-                                        ? '開始訓練'
-                                        : '繼續訓練',
+                                        ? tr("開始訓練")
+                                        : tr("繼續訓練"),
                                   ),
                                 ),
                             ],
@@ -345,9 +346,16 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                '計劃 ${movement.plannedSets} 組 × ${movement.targetReps} 次 · '
-                '${movement.targetWeightKg == null ? '重量未設定' : '${movement.targetWeightKg} kg'} · '
-                '${movement.targetRestSeconds == null ? '休息未設定' : '休息 ${movement.targetRestSeconds} 秒'}',
+                tr("計劃 {0} 組 × {1} 次 · {2} · {3}", [
+                  movement.plannedSets,
+                  movement.targetReps,
+                  movement.targetWeightKg == null
+                      ? tr("重量未設定")
+                      : '${movement.targetWeightKg} kg',
+                  movement.targetRestSeconds == null
+                      ? tr("休息未設定")
+                      : tr("休息 {0} 秒", [movement.targetRestSeconds]),
+                ]),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
@@ -357,9 +365,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: '本次使用重量（kg，可留空）',
-                  ),
+                  decoration: InputDecoration(labelText: tr("本次使用重量（kg，可留空）")),
                   validator: (text) {
                     if (text == null || text.trim().isEmpty) return null;
                     final value = double.tryParse(text.trim());
@@ -367,7 +373,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                             !value.isFinite ||
                             value < 0 ||
                             value > 2000
-                        ? '請填寫 0–2000 kg，或留空'
+                        ? tr("請填寫 0–2000 kg，或留空")
                         : null;
                   },
                 ),
@@ -375,12 +381,12 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                 TextFormField(
                   controller: _drafts[movement.planExerciseId]!.rest,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: '本次組間休息（秒，可留空）'),
+                  decoration: InputDecoration(labelText: tr("本次組間休息（秒，可留空）")),
                   validator: (text) {
                     if (text == null || text.trim().isEmpty) return null;
                     final value = int.tryParse(text.trim());
                     return value == null || value < 0 || value > 3600
-                        ? '請填寫 0–3600 秒，或留空'
+                        ? tr("請填寫 0–3600 秒，或留空")
                         : null;
                   },
                 ),
@@ -391,12 +397,16 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                         ? null
                         : () => _openMovement(movement),
                     icon: const Icon(Icons.play_arrow),
-                    label: Text(movement.status == 'pending' ? '開始動作' : '繼續動作'),
+                    label: Text(
+                      movement.status == 'pending' ? tr("開始動作") : tr("繼續動作"),
+                    ),
                   ),
                 ],
               ] else
                 Text(
-                  '已完成 ${movement.sets.where((set) => set.endedAt != null).length} 組',
+                  tr("已完成 {0} 組", [
+                    movement.sets.where((set) => set.endedAt != null).length,
+                  ]),
                 ),
               const SizedBox(height: 12),
               const Divider(),

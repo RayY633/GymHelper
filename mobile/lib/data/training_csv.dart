@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../l10n/app_language.dart';
+
 /// Versioned, self-describing CSV. Empty cells are null, never measured zero.
 class TrainingCsv {
   static const version = 'gymhelper_csv_v1';
@@ -34,12 +36,9 @@ class TrainingCsv {
     final rows = <Map<String, Object?>>[
       {
         'record_type': 'file_info',
-        'field_description':
-            'GymHelper 全部本機使用者資料。每個 record_type 是不同實體；只計算 set 且 set_ended_at_utc 非空的列作已完成組數。'
-            '空白=未記錄或不適用，0=實際數值。UTC 時間為 ISO 8601 Z，日期與提醒時刻為當地日曆值。'
-            'plan_exercise 是目前計劃；movement 與 context_target_* 是開始訓練時快照。'
-            '字串若可能被試算表當公式，或原本以單引號開頭，會加一個單引號；載入時移除該保護前綴。'
-            '不包含同步佇列、憑證或通知授權；匯入不自動啟用排程通知。',
+        'field_description': tr(
+          "GymHelper 全部本機使用者資料。每個 record_type 是不同實體；只計算 set 且 set_ended_at_utc 非空的列作已完成組數。空白=未記錄或不適用，0=實際數值。UTC 時間為 ISO 8601 Z，日期與提醒時刻為當地日曆值。plan_exercise 是目前計劃；movement 與 context_target_* 是開始訓練時快照。字串若可能被試算表當公式，或原本以單引號開頭，會加一個單引號；載入時移除該保護前綴。不包含同步佇列、憑證或通知授權；匯入不自動啟用排程通知。",
+        ),
       },
       for (final column in columns)
         {
@@ -58,20 +57,24 @@ class TrainingCsv {
   }
 
   static String description(String column) {
-    if (contextFields.containsKey(column)) return contextFields[column]!;
+    if (contextFields.containsKey(column)) return tr(contextFields[column]!);
     return switch (column) {
-      'format_version' => '格式版本；固定 gymhelper_csv_v1。',
-      'record_type' => '列類型：file_info=檔案說明、field_definition=欄位說明、plan=計劃、plan_exercise=目前計劃動作、cycle=週期、calendar_entry=日曆排程、session=訓練、movement=訓練動作快照、set=逐組紀錄、workout=一般運動紀錄、weekly_limit=個人週組數上限。',
-      'record_id' =>
-        '本列實體 ID，須連同 record_type 識別；weekly_limit 使用 scope JSON 作 ID。',
-      'field_name' => '欄位字典中的機器可讀欄位名稱。',
-      'field_description' => '欄位或檔案的繁體中文說明。',
-      _ =>
+      'format_version' => tr("格式版本；固定 gymhelper_csv_v1。"),
+      'record_type' => tr(
+        "列類型：file_info=檔案說明、field_definition=欄位說明、plan=計劃、plan_exercise=目前計劃動作、cycle=週期、calendar_entry=日曆排程、session=訓練、movement=訓練動作快照、set=逐組紀錄、workout=一般運動紀錄、weekly_limit=個人週組數上限。",
+      ),
+      'record_id' => tr(
+        "本列實體 ID，須連同 record_type 識別；weekly_limit 使用 scope JSON 作 ID。",
+      ),
+      'field_name' => tr("欄位字典中的機器可讀欄位名稱。"),
+      'field_description' => tr("欄位或檔案的繁體中文說明。"),
+      _ => tr(
         specs
             .expand((s) => s.fields.entries)
             .firstWhere((f) => f.key == column)
             .value
             .description,
+      ),
     };
   }
 
@@ -136,17 +139,17 @@ class TrainingCsv {
 
   static CsvDocument decode(String input) {
     if (utf8.encode(input).length > maxBytes) {
-      throw const FormatException('CSV 不可超過 10 MB');
+      throw FormatException(tr("CSV 不可超過 10 MB"));
     }
     final rows = _parse(
       input.startsWith('\uFEFF') ? input.substring(1) : input,
     );
-    if (rows.isEmpty) throw const FormatException('CSV 是空檔案');
+    if (rows.isEmpty) throw FormatException(tr("CSV 是空檔案"));
     final header = rows.first;
     if (header.length != columns.length ||
         header.toSet().length != header.length ||
         !header.toSet().containsAll(columns)) {
-      throw const FormatException('CSV 欄位不符，請選擇 GymHelper 匯出的 CSV');
+      throw FormatException(tr("CSV 欄位不符，請選擇 GymHelper 匯出的 CSV"));
     }
     final tables = {
       for (final spec in specs) spec.table: <Map<String, Object?>>[],
@@ -157,21 +160,23 @@ class TrainingCsv {
       final cells = rows[index];
       if (cells.length == 1 && cells.single.isEmpty) continue;
       if (cells.length != header.length) {
-        throw FormatException('第 ${index + 1} 列欄位數不符');
+        throw FormatException(tr("第 {0} 列欄位數不符", [index + 1]));
       }
       final values = {
         for (var i = 0; i < header.length; i++) header[i]: _unescape(cells[i]),
       };
       if (values['format_version'] != version) {
-        throw const FormatException('不支援此 CSV 格式版本');
+        throw FormatException(tr("不支援此 CSV 格式版本"));
       }
       final type = values['record_type'];
       if (type == 'file_info' || type == 'field_definition') continue;
       final spec = specs.where((s) => s.type == type).firstOrNull;
-      if (spec == null) throw FormatException('第 ${index + 1} 列資料類型無效：$type');
+      if (spec == null) {
+        throw FormatException(tr("第 {0} 列資料類型無效：{1}", [index + 1, type]));
+      }
       final id = values['record_id']!;
       if (id.isEmpty || id.length > 150 || !seen.add('$type:$id')) {
-        throw FormatException('第 ${index + 1} 列 ID 缺漏或重複');
+        throw FormatException(tr("第 {0} 列 ID 缺漏或重複", [index + 1]));
       }
       final row = <String, Object?>{spec.key: id};
       if (spec.key == 'scope') {
@@ -187,7 +192,7 @@ class TrainingCsv {
           row[field.value.column] = field.value.parse(values[field.key]!);
         } on FormatException catch (error) {
           throw FormatException(
-            '第 ${index + 1} 列 ${field.key}：${error.message}',
+            tr("第 {0} 列 {1}：{2}", [index + 1, field.key, error.message]),
           );
         }
       }
@@ -201,12 +206,16 @@ class TrainingCsv {
               ...contextFields.keys,
             }.contains(column) &&
             values[column]!.isNotEmpty) {
-          throw FormatException('第 ${index + 1} 列 $column 不適用於 $type');
+          throw FormatException(
+            tr("第 {0} 列 {1} 不適用於 {2}", [index + 1, column, type]),
+          );
         }
         if (spec.type != 'set' &&
             contextFields.containsKey(column) &&
             values[column]!.isNotEmpty) {
-          throw FormatException('第 ${index + 1} 列 $column 只適用於 set');
+          throw FormatException(
+            tr("第 {0} 列 {1} 只適用於 set", [index + 1, column]),
+          );
         }
       }
       tables[spec.table]!.add(row);
@@ -250,7 +259,7 @@ class TrainingCsv {
       endField();
       rows.add(row);
       row = [];
-      if (rows.length > maxRows) throw const FormatException('CSV 列數過多');
+      if (rows.length > maxRows) throw FormatException(tr("CSV 列數過多"));
     }
 
     for (var i = 0; i < input.length; i++) {
@@ -275,11 +284,11 @@ class TrainingCsv {
       } else if (c == '"' && field.isEmpty && !closed) {
         quoted = true;
       } else {
-        if (closed || c == '"') throw const FormatException('CSV 引號格式錯誤');
+        if (closed || c == '"') throw FormatException(tr("CSV 引號格式錯誤"));
         field.write(c);
       }
     }
-    if (quoted) throw const FormatException('CSV 引號尚未結束');
+    if (quoted) throw FormatException(tr("CSV 引號尚未結束"));
     if (field.isNotEmpty || row.isNotEmpty || closed) endRow();
     return rows;
   }
@@ -320,14 +329,14 @@ class CsvField {
   final List<String>? allowed;
   Object? parse(String text) {
     if (text.isEmpty) {
-      if (required) throw const FormatException('不可留空');
+      if (required) throw FormatException(tr("不可留空"));
       return kind == 'text' && !required ? '' : null;
     }
     if (required && kind == 'text' && text.trim().isEmpty) {
-      throw const FormatException('不可只有空白');
+      throw FormatException(tr("不可只有空白"));
     }
     if (column == 'name' && text.length > 100) {
-      throw const FormatException('名稱不可超過 100 個字元');
+      throw FormatException(tr("名稱不可超過 100 個字元"));
     }
     switch (kind) {
       case 'int':
@@ -339,13 +348,13 @@ class CsvField {
             !value.isFinite ||
             min != null && value < min! ||
             max != null && value > max!) {
-          throw const FormatException('數值無效或超出範圍');
+          throw FormatException(tr("數值無效或超出範圍"));
         }
         return value;
       case 'utc':
         final date = DateTime.tryParse(text);
         if (date == null || !text.endsWith('Z')) {
-          throw const FormatException('必須是 ISO 8601 UTC 時間（Z）');
+          throw FormatException(tr("必須是 ISO 8601 UTC 時間（Z）"));
         }
         return date.toUtc().toIso8601String();
       case 'date':
@@ -353,12 +362,12 @@ class CsvField {
         if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text) ||
             date == null ||
             date.toIso8601String().substring(0, 10) != text) {
-          throw const FormatException('必須是有效的 YYYY-MM-DD 日期');
+          throw FormatException(tr("必須是有效的 YYYY-MM-DD 日期"));
         }
         return text;
       case 'time':
         if (!RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(text)) {
-          throw const FormatException('必須是 HH:mm（24 小時制）');
+          throw FormatException(tr("必須是 HH:mm（24 小時制）"));
         }
         return text;
       case 'muscles':
@@ -368,19 +377,19 @@ class CsvField {
             value.any(
               (v) => v is! String || v.trim().isEmpty || v.length > 40,
             )) {
-          throw const FormatException('必須是最多 8 個肌肉群文字的 JSON 陣列');
+          throw FormatException(tr("必須是最多 8 個肌肉群文字的 JSON 陣列"));
         }
         return jsonEncode(value);
       case 'scope':
         final value = jsonDecode(text);
         if (value != null &&
             (value is! String || value.trim().isEmpty || value.length > 40)) {
-          throw const FormatException('必須是 null（全部訓練）或肌肉名稱 JSON 字串');
+          throw FormatException(tr("必須是 null（全部訓練）或肌肉名稱 JSON 字串"));
         }
         return jsonEncode(value);
       default:
         if (allowed != null && !allowed!.contains(text)) {
-          throw const FormatException('狀態值無效');
+          throw FormatException(tr("狀態值無效"));
         }
         return text;
     }

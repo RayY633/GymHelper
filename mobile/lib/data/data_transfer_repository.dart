@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../l10n/app_language.dart';
 import '../domain/training_plan.dart';
 import '../domain/training_cycle.dart';
 import '../domain/training_execution.dart';
@@ -26,7 +27,7 @@ class DataTransferRepository {
   }
 
   Future<CsvImportResult> importCsv(CsvDocument document) async {
-    if (document.count == 0) throw const FormatException('CSV 沒有可載入的訓練資料');
+    if (document.count == 0) throw FormatException(tr("CSV 沒有可載入的訓練資料"));
     final db = await _local.database;
     return db.transaction((txn) async {
       var inserted = 0, skipped = 0;
@@ -43,7 +44,9 @@ class DataTransferRepository {
           );
           if (existing.isNotEmpty) {
             if (!_same(spec, row, existing.single)) {
-              throw FormatException('${spec.label} ID $id 與本機內容不同；未載入任何資料');
+              throw FormatException(
+                tr("{0} ID {1} 與本機內容不同；未載入任何資料", [tr(spec.label), id]),
+              );
             }
             skipped++;
           } else {
@@ -78,7 +81,7 @@ class DataTransferRepository {
                   num.tryParse(field.value) == num.tryParse(expected);
           if (!equal) {
             throw FormatException(
-              'set ${entry.key} 的 ${field.key} 與關聯紀錄不符；未載入任何資料',
+              tr("set {0} 的 {1} 與關聯紀錄不符；未載入任何資料", [entry.key, field.key]),
             );
           }
         }
@@ -118,7 +121,7 @@ class DataTransferRepository {
       for (final r in tables['session_movements']!) r['id']: r,
     };
     void require(bool condition, String message) {
-      if (!condition) throw FormatException('$message；未載入任何資料');
+      if (!condition) throw FormatException(tr("{0}；未載入任何資料", [message]));
     }
 
     bool timeOrdered(Object? first, Object? last) =>
@@ -135,10 +138,10 @@ class DataTransferRepository {
       ).parse(row['scope']! as String);
     }
     for (final row in tables['plan_exercises']!) {
-      require(plans.containsKey(row['plan_id']), '計劃動作找不到所屬計劃');
+      require(plans.containsKey(row['plan_id']), tr("計劃動作找不到所屬計劃"));
       require(
         (jsonDecode(row['body_parts']! as String) as List).isNotEmpty,
-        '計劃動作必須設定肌肉群',
+        tr("計劃動作必須設定肌肉群"),
       );
     }
     for (final plan in plans.values) {
@@ -147,7 +150,7 @@ class DataTransferRepository {
                 .where((r) => r['plan_id'] == plan['id'])
                 .length <=
             50,
-        '每個計劃不可超過 50 個動作',
+        tr("每個計劃不可超過 50 個動作"),
       );
     }
     for (final cycle in cycles.values) {
@@ -156,24 +159,27 @@ class DataTransferRepository {
                 .where((r) => r['cycle_id'] == cycle['id'])
                 .length <=
             500,
-        '每個週期不可超過 500 筆排程',
+        tr("每個週期不可超過 500 筆排程"),
       );
       require(
         (cycle['starts_on']! as String).compareTo(
               cycle['ends_on']! as String,
             ) <=
             0,
-        '週期起日不可晚於迄日',
+        tr("週期起日不可晚於迄日"),
       );
     }
     for (final row in entries.values) {
       final cycle = cycles[row['cycle_id']];
       final date = row['scheduled_date']! as String;
-      require(cycle != null && plans.containsKey(row['plan_id']), '排程找不到週期或計劃');
+      require(
+        cycle != null && plans.containsKey(row['plan_id']),
+        tr("排程找不到週期或計劃"),
+      );
       require(
         date.compareTo(cycle!['starts_on']! as String) >= 0 &&
             date.compareTo(cycle['ends_on']! as String) <= 0,
-        '排程日期超出週期範圍',
+        tr("排程日期超出週期範圍"),
       );
     }
     for (final row in sessions.values) {
@@ -182,60 +188,60 @@ class DataTransferRepository {
           .toList();
       require(
         children.isNotEmpty && children.length <= 50,
-        '每次訓練必須包含 1–50 個動作',
+        tr("每次訓練必須包含 1–50 個動作"),
       );
       require(
         children.map((m) => m['plan_exercise_id']).toSet().length ==
             children.length,
-        '訓練快照不可重複相同計劃動作',
+        tr("訓練快照不可重複相同計劃動作"),
       );
       require(
         entries[row['cycle_entry_id']]?['plan_id'] == row['plan_id'],
-        '訓練計劃與排程不符',
+        tr("訓練計劃與排程不符"),
       );
-      require(timeOrdered(row['started_at'], row['ended_at']), '訓練結束早於開始');
+      require(timeOrdered(row['started_at'], row['ended_at']), tr("訓練結束早於開始"));
       if (row['status'] == 'completed') {
         require(
           row['ended_at'] != null &&
               entries[row['cycle_entry_id']]?['completed'] == 1,
-          '完成訓練缺少完成時間或排程狀態',
+          tr("完成訓練缺少完成時間或排程狀態"),
         );
       }
     }
     final setsByMovement = <Object?, List<Map<String, Object?>>>{};
     for (final row in tables['movement_sets']!) {
       final movement = movements[row['movement_id']];
-      require(movement != null, '逐組紀錄找不到所屬動作');
+      require(movement != null, tr("逐組紀錄找不到所屬動作"));
       require(
         (row['set_number']! as int) <= (movement!['planned_sets']! as int),
-        '組序號超過快照目標組數',
+        tr("組序號超過快照目標組數"),
       );
-      require(timeOrdered(row['started_at'], row['ended_at']), '本組結束早於開始');
+      require(timeOrdered(row['started_at'], row['ended_at']), tr("本組結束早於開始"));
       require(
         row['rest_started_at'] == null || row['ended_at'] != null,
-        '未完成組不可開始休息',
+        tr("未完成組不可開始休息"),
       );
       require(
         row['rest_ended_at'] == null || row['rest_started_at'] != null,
-        '休息結束缺少開始時間',
+        tr("休息結束缺少開始時間"),
       );
       require(
         timeOrdered(row['ended_at'], row['rest_started_at']) &&
             timeOrdered(row['rest_started_at'], row['rest_ended_at']),
-        '休息時間順序錯誤',
+        tr("休息時間順序錯誤"),
       );
       setsByMovement.putIfAbsent(row['movement_id'], () => []).add(row);
     }
     final busySessions = <Object?>{};
     for (final row in movements.values) {
       final session = sessions[row['session_id']];
-      require(session != null, '動作快照找不到所屬訓練');
+      require(session != null, tr("動作快照找不到所屬訓練"));
       final sets = setsByMovement[row['id']] ?? [];
       sets.sort(
         (a, b) => (a['set_number']! as int).compareTo(b['set_number']! as int),
       );
       for (var i = 0; i < sets.length; i++) {
-        require(sets[i]['set_number'] == i + 1, '組序號必須由 1 連續排列');
+        require(sets[i]['set_number'] == i + 1, tr("組序號必須由 1 連續排列"));
         if (i > 0) {
           require(
             sets[i - 1]['ended_at'] != null &&
@@ -244,7 +250,7 @@ class DataTransferRepository {
                     .isAtSameMomentAs(
                       DateTime.parse(sets[i]['started_at']! as String),
                     ),
-            '相鄰組的休息與開始時間不符',
+            tr("相鄰組的休息與開始時間不符"),
           );
         }
       }
@@ -253,18 +259,18 @@ class DataTransferRepository {
         require(
           busySessions.add(row['session_id']) &&
               session!['status'] == 'in_progress',
-          '同一訓練只能有一個進行中或休息中的動作',
+          tr("同一訓練只能有一個進行中或休息中的動作"),
         );
       }
       switch (status) {
         case 'pending':
-          require(sets.isEmpty, '未開始動作不可包含組紀錄');
+          require(sets.isEmpty, tr("未開始動作不可包含組紀錄"));
         case 'active':
           require(
             sets.isNotEmpty &&
                 sets.last['ended_at'] == null &&
                 sets.take(sets.length - 1).every((s) => s['ended_at'] != null),
-            '進行中動作必須有一個未結束組',
+            tr("進行中動作必須有一個未結束組"),
           );
         case 'resting':
           require(
@@ -273,22 +279,25 @@ class DataTransferRepository {
                 sets.last['rest_started_at'] != null &&
                 sets.last['rest_ended_at'] == null &&
                 sets.length < (row['planned_sets']! as int),
-            '休息中動作狀態與組紀錄不符',
+            tr("休息中動作狀態與組紀錄不符"),
           );
         case 'completed':
           require(
             row['completed_at'] != null &&
                 sets.length == row['planned_sets'] &&
                 sets.every((s) => s['ended_at'] != null),
-            '完成動作的組紀錄不完整',
+            tr("完成動作的組紀錄不完整"),
           );
       }
       if (session!['status'] == 'completed') {
-        require(status == 'completed', '完成訓練包含未完成動作');
+        require(status == 'completed', tr("完成訓練包含未完成動作"));
       }
     }
     for (final row in tables['workouts']!) {
-      require(timeOrdered(row['started_at'], row['ended_at']), '一般運動結束早於開始');
+      require(
+        timeOrdered(row['started_at'], row['ended_at']),
+        tr("一般運動結束早於開始"),
+      );
     }
   }
 

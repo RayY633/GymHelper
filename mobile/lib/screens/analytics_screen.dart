@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../data/training_analytics_repository.dart';
 import '../data/training_load_repository.dart';
 import '../domain/training_analytics.dart';
@@ -62,7 +63,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     } catch (error) {
       if (!mounted || request != _request) return;
       setState(() {
-        _error = '無法載入訓練統計';
+        _error = tr("無法載入訓練統計");
         _loading = false;
       });
     }
@@ -77,8 +78,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           : DateTime(2000),
       lastDate: DateTime(_today.year, _today.month, _today.day),
       initialDateRange: DateTimeRange(start: previous.start, end: previous.end),
-      helpText: '選擇訓練期間',
-      saveText: '套用',
+      helpText: tr("選擇訓練期間"),
+      saveText: tr("套用"),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -119,10 +120,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final muscleMetrics = analytics?.byMuscle[_muscle];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('訓練統計'),
+        title: Text(tr("訓練統計")),
         actions: [
           IconButton(
-            tooltip: '重新載入',
+            tooltip: tr("重新載入"),
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -138,9 +139,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
           children: [
             SegmentedButton<_Period>(
-              segments: const [
-                ButtonSegment(value: _Period.week, label: Text('最近七天')),
-                ButtonSegment(value: _Period.custom, label: Text('自訂期間')),
+              segments: [
+                ButtonSegment(value: _Period.week, label: Text(tr("最近七天"))),
+                ButtonSegment(value: _Period.custom, label: Text(tr("自訂期間"))),
               ],
               selected: {_period},
               onSelectionChanged: _selectPeriod,
@@ -155,7 +156,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ),
                 if (_period == _Period.custom)
                   IconButton(
-                    tooltip: '選擇日期',
+                    tooltip: tr("選擇日期"),
                     onPressed: _pickRange,
                     icon: const Icon(Icons.date_range_outlined),
                   ),
@@ -172,7 +173,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Text(_error!),
                   IconButton(
-                    tooltip: '重試',
+                    tooltip: tr("重試"),
                     onPressed: _load,
                     icon: const Icon(Icons.refresh),
                   ),
@@ -183,11 +184,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 key: ValueKey(_muscle),
                 initialValue: _muscle,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: '肌肉群'),
+                decoration: InputDecoration(labelText: tr("肌肉群")),
                 items: [
-                  const DropdownMenuItem<String>(
+                  DropdownMenuItem<String>(
                     value: null,
-                    child: Text('全部訓練'),
+                    child: Text(tr("全部訓練")),
                   ),
                   ...analytics.byMuscle.keys.map(
                     (name) => DropdownMenuItem(
@@ -211,10 +212,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const SizedBox(height: 24),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: const Text('組數摘要'),
+                title: Text(tr("組數摘要")),
                 children: [
                   Text(
-                    _muscle ?? '全部訓練',
+                    _muscle ?? tr("全部訓練"),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   _MetricsList(metrics: muscleMetrics ?? analytics.total),
@@ -239,9 +240,12 @@ class _MetricsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      _MetricRow(label: '已完成組數', value: '${metrics.completedSets} 組'),
-      _MetricRow(label: '計劃次數合計', value: '${metrics.targetReps} 次'),
-      _MetricRow(label: '訓練場次', value: '${metrics.sessions} 場'),
+      _MetricRow(
+        label: tr("已完成組數"),
+        value: tr("{0} 組", [metrics.completedSets]),
+      ),
+      _MetricRow(label: tr("計劃次數合計"), value: tr("{0} 次", [metrics.targetReps])),
+      _MetricRow(label: tr("訓練場次"), value: tr("{0} 場", [metrics.sessions])),
     ],
   );
 }

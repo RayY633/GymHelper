@@ -1,7 +1,8 @@
 # GymHelper
 
 Offline-first fitness logging for Android and iOS, built with Flutter, SQLite,
-a Go REST API, and PostgreSQL. The interface uses Traditional Chinese.
+a Go REST API, and PostgreSQL. The interface supports English, Simplified Chinese,
+and Traditional Chinese.
 
 This is an early development project. Training plans, calendar cycles, local
 reminders, and timed workout sessions are implemented. The API has no
@@ -134,10 +135,29 @@ in a session may be active or resting. Completing all movements marks the
 calendar entry complete. Entries with workout history cannot be removed or
 reassigned.
 
+## Languages
+
+Choose **My → Language** (**我的 → 语言 / 語言**) to switch between **English**,
+**简体中文**, and **繁體中文**. The choice is saved on this device and restored
+at launch. On first launch, Chinese devices use their matching script; other
+device languages use English. An explicit saved choice takes priority.
+
+Navigation, forms, validation, charts, training timers, comparison screens, CSV
+dialogs and the built-in date/time controls are localized. User-entered names,
+notes and muscle tags are preserved. CSV field descriptions follow the chosen
+language, while column names, record types, IDs and measurement data remain
+compatible across languages. Language preferences are device settings and are
+not included in training CSV exports.
+
+Translations live in `mobile/lib/l10n/translations.dart`. Each Traditional Chinese
+source message has Simplified Chinese and English equivalents. Preserve the
+numbered `{0}` placeholders when editing them. The language tests check catalog
+coverage, placeholder consistency, saved choices and cross-language CSV loading.
+
 ## Load and Export CSV
 
 The app bar offers **載入資料** on the left and **匯出資料** on the right.
-Export creates a single UTF-8 CSV of all local training data, with a Chinese
+Export creates a single UTF-8 CSV of all local training data, with a localized
 field dictionary, explicit units, original targets and actual set measurements.
 Sets include readable context for spreadsheet tools and AI analysis.
 

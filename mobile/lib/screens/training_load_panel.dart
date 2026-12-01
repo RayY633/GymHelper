@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../data/training_load_repository.dart';
 import '../domain/training_analytics.dart';
 import '../domain/training_load.dart';
@@ -66,7 +67,7 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
     } catch (_) {
       if (!mounted || request != _request) return;
       setState(() {
-        _error = '無法載入負荷圖表';
+        _error = tr("無法載入負荷圖表");
         _loading = false;
       });
     }
@@ -78,18 +79,18 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
     final result = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${widget.muscle ?? '全部訓練'}組數上限'),
+        title: Text(tr("{0}組數上限", [widget.muscle ?? tr("全部訓練")])),
         content: Form(
           key: form,
           child: TextFormField(
             initialValue: input,
             onChanged: (value) => input = value,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: '每 7 天高努力工作組'),
+            decoration: InputDecoration(labelText: tr("每 7 天高努力工作組")),
             validator: (text) {
               final value = int.tryParse(text ?? '');
               return value == null || value < 1 || value > 100
-                  ? '請填寫 1 至 100 組'
+                  ? tr("請填寫 1 至 100 組")
                   : null;
             },
           ),
@@ -97,11 +98,11 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 0),
-            child: const Text('移除上限'),
+            child: Text(tr("移除上限")),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(tr("取消")),
           ),
           FilledButton(
             onPressed: () {
@@ -109,7 +110,7 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
                 Navigator.pop(context, int.parse(input));
               }
             },
-            child: const Text('儲存'),
+            child: Text(tr("儲存")),
           ),
         ],
       ),
@@ -124,7 +125,7 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('無法儲存組數上限')));
+            .showSnackBar(SnackBar(content: Text(tr("無法儲存組數上限"))));
       }
     }
   }
@@ -132,20 +133,18 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
   void _showDefinitions() => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('負荷與有效量參考'),
-      content: const SingleChildScrollView(
+      title: Text(tr("負荷與有效量參考")),
+      content: SingleChildScrollView(
         child: Text(
-          '負荷量 = 每組外加重量 × 實際次數的合計，並非力學作功或肌肉張力。不同動作、器械與動作幅度不宜直接比較。\n\n'
-          '高努力工作組：已記錄實際次數大於 0、非熱身且 RIR 0–3 的組。本圖使用此分類作為有效量參考；這不是精確的增肌劑量，RIR 大於 3 也不代表無效。未記錄的數據不會自動補成計劃值。\n\n'
-          '每組對標記的肌肉群各計入一次；主動肌與協同肌未區分，肌肉群數字不能相加當成總量。\n\n'
-          '週上限由你設定，不是研究訂出的安全界線。圖表無法診斷過度訓練，也不能證明恢復充分。若疲勞、疼痛或表現下降持續，應調整訓練並尋求合資格專業人士評估。\n\n'
-          '研究：ACSM 2026（10.1249/MSS.0000000000003897）；Robinson 2024（10.1007/s40279-024-02069-2）；Refalo 2024（10.1080/02640414.2024.2321021）；Meeusen 2013（10.1249/MSS.0b013e318279a10a）。',
+          tr(
+            "負荷量 = 每組外加重量 × 實際次數的合計，並非力學作功或肌肉張力。不同動作、器械與動作幅度不宜直接比較。\n\n高努力工作組：已記錄實際次數大於 0、非熱身且 RIR 0–3 的組。本圖使用此分類作為有效量參考；這不是精確的增肌劑量，RIR 大於 3 也不代表無效。未記錄的數據不會自動補成計劃值。\n\n每組對標記的肌肉群各計入一次；主動肌與協同肌未區分，肌肉群數字不能相加當成總量。\n\n週上限由你設定，不是研究訂出的安全界線。圖表無法診斷過度訓練，也不能證明恢復充分。若疲勞、疼痛或表現下降持續，應調整訓練並尋求合資格專業人士評估。\n\n研究：ACSM 2026（10.1249/MSS.0000000000003897）；Robinson 2024（10.1007/s40279-024-02069-2）；Refalo 2024（10.1080/02640414.2024.2321021）；Meeusen 2013（10.1249/MSS.0b013e318279a10a）。",
+          ),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('關閉'),
+          child: Text(tr("關閉")),
         ),
       ],
     ),
@@ -161,12 +160,12 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
           children: [
             Expanded(
               child: Text(
-                '${widget.muscle ?? '全部訓練'}負荷',
+                tr("{0}負荷", [widget.muscle ?? tr("全部訓練")]),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
             IconButton(
-              tooltip: '統計定義與研究',
+              tooltip: tr("統計定義與研究"),
               onPressed: _showDefinitions,
               icon: const Icon(Icons.info_outline, size: 20),
             ),
@@ -188,7 +187,7 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          child: const Text('設定週組數上限'),
+          child: Text(tr("設定週組數上限")),
         ),
         const SizedBox(height: 16),
         if (_loading)
@@ -203,7 +202,7 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
             children: [
               Expanded(child: Text(_error!)),
               IconButton(
-                tooltip: '重試負荷圖表',
+                tooltip: tr("重試負荷圖表"),
                 onPressed: _load,
                 icon: const Icon(Icons.refresh),
               ),
@@ -213,11 +212,11 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
           SegmentedButton<_LoadUnit>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: _LoadUnit.volume, label: Text('負荷量')),
-              ButtonSegment(value: _LoadUnit.sets, label: Text('組數')),
+              ButtonSegment(value: _LoadUnit.volume, label: Text(tr("負荷量"))),
+              ButtonSegment(value: _LoadUnit.sets, label: Text(tr("組數"))),
               ButtonSegment(
                 value: _LoadUnit.weekly,
-                label: Text(report.periodDays == 7 ? '週負荷' : '期間負荷'),
+                label: Text(report.periodDays == 7 ? tr("週負荷") : tr("期間負荷")),
               ),
             ],
             selected: {_unit},
@@ -230,55 +229,57 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
             Text(
               _unit == _LoadUnit.volume
                   ? report.measuredSets == 0 && report.sets > 0
-                        ? '負荷量待補'
-                        : '${report.volume.toStringAsFixed(0)} kg·次'
-                  : '${report.sets} 組',
+                        ? tr("負荷量待補")
+                        : tr("{0} kg·次", [report.volume.toStringAsFixed(0)])
+                  : tr("{0} 組", [report.sets]),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
             Text(
-              '重量／實際次數完整 ${report.measuredSets}/${report.sets} 組',
+              tr("重量／實際次數完整 {0}/{1} 組", [report.measuredSets, report.sets]),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
             if (report.sets == 0)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: Text('此期間沒有已完成組')),
+                child: Center(child: Text(tr("此期間沒有已完成組"))),
               )
             else if (_unit == _LoadUnit.volume && report.measuredSets == 0)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: Text('重量或實際次數未記錄')),
+                child: Center(child: Text(tr("重量或實際次數未記錄"))),
               )
             else
               _LoadChart(report: report, unit: _unit),
             const SizedBox(height: 12),
-            const Wrap(
+            Wrap(
               spacing: 16,
               runSpacing: 8,
               children: [
-                _Legend(color: Color(0xFFBCDF75), text: '高努力工作組'),
-                _Legend(color: Color(0xFF78C9DB), text: '其他已記錄'),
-                _Legend(color: Color(0xFF8B919A), text: '努力程度未知'),
+                _Legend(color: Color(0xFFBCDF75), text: tr("高努力工作組")),
+                _Legend(color: Color(0xFF78C9DB), text: tr("其他已記錄")),
+                _Legend(color: Color(0xFF8B919A), text: tr("努力程度未知")),
               ],
             ),
           ],
           const SizedBox(height: 20),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '有效量參考',
+                  tr("有效量參考"),
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-              Text('${report.hardSets} 高努力組'),
+              Text(tr("{0} 高努力組", [report.hardSets])),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            '所選期間 · 非熱身 · 實際次數 > 0 · RIR 0–3；${report.unknownSets} 組努力程度未知',
+            tr("所選期間 · 非熱身 · 實際次數 > 0 · RIR 0–3；{0} 組努力程度未知", [
+              report.unknownSets,
+            ]),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
@@ -288,12 +289,12 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
               Expanded(
                 child: Text(
                   report.limitExceeded
-                      ? '超出自訂週組數上限'
+                      ? tr("超出自訂週組數上限")
                       : report.weeklySetLimit == null
-                      ? '尚未設定週組數上限'
+                      ? tr("尚未設定週組數上限")
                       : report.hasIncompleteWeeks
-                      ? '紀錄不完整，暫無法完整比較'
-                      : '已記錄組數未超出自訂上限',
+                      ? tr("紀錄不完整，暫無法完整比較")
+                      : tr("已記錄組數未超出自訂上限"),
                   style: TextStyle(
                     color: report.limitExceeded
                         ? const Color(0xFFF0C663)
@@ -305,12 +306,17 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
             ],
           ),
           Text(
-            '區間內最高連續 7 天：${report.peakSevenDayHardSets} 高努力組${report.weeklySetLimit == null ? '' : ' / 上限 ${report.weeklySetLimit} 組'}',
+            tr("區間內最高連續 7 天：{0} 高努力組{1}", [
+              report.peakSevenDayHardSets,
+              report.weeklySetLimit == null
+                  ? ''
+                  : tr(" / 上限 {0} 組", [report.weeklySetLimit]),
+            ]),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
           Text(
-            '過度訓練無法由訓練量單獨判定；未超出上限不代表恢復充分。',
+            tr("過度訓練無法由訓練量單獨判定；未超出上限不代表恢復充分。"),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -381,14 +387,17 @@ class _LoadChart extends StatelessWidget {
         ? math.max(1.0, (maxY / 4).ceilToDouble())
         : null;
     return Semantics(
-      label:
-          '${groupSize == 1 ? '每日' : '每 $groupSize 日'}${unit == _LoadUnit.volume ? '外加負荷量' : '已完成組數'}，共 ${report.sets} 組',
+      label: tr("{0}{1}，共 {2} 組", [
+        groupSize == 1 ? tr("每日") : tr("每 {0} 日", [groupSize]),
+        unit == _LoadUnit.volume ? tr("外加負荷量") : tr("已完成組數"),
+        report.sets,
+      ]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (groupSize > 1)
             Text(
-              '每 $groupSize 日合計',
+              tr("每 {0} 日合計", [groupSize]),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           SizedBox(
@@ -465,7 +474,17 @@ class _LoadChart extends StatelessWidget {
                           ? report.range.end
                           : last;
                       return BarTooltipItem(
-                        '${bucket.date.month}/${bucket.date.day}${groupSize == 1 ? '' : '–${end.month}/${end.day}'}\n${bucket.total.toStringAsFixed(unit == _LoadUnit.volume ? 1 : 0)} ${unit == _LoadUnit.volume ? 'kg·次' : '組'}\n高努力 ${bucket.values[0].toStringAsFixed(0)} ${unit == _LoadUnit.volume ? 'kg·次' : '組'}',
+                        tr("{0}/{1}{2}\n{3} {4}\n高努力 {5} {6}", [
+                          bucket.date.month,
+                          bucket.date.day,
+                          groupSize == 1 ? '' : '–${end.month}/${end.day}',
+                          bucket.total.toStringAsFixed(
+                            unit == _LoadUnit.volume ? 1 : 0,
+                          ),
+                          unit == _LoadUnit.volume ? tr("kg·次") : tr("組"),
+                          bucket.values[0].toStringAsFixed(0),
+                          unit == _LoadUnit.volume ? tr("kg·次") : tr("組"),
+                        ]),
                         const TextStyle(fontSize: 12, color: Colors.white),
                       );
                     },

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
+
 class SetMeasurements {
   const SetMeasurements({
     this.weightKg,
@@ -68,15 +70,15 @@ class _SetLogSheetState extends State<SetLogSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('本組紀錄', style: Theme.of(context).textTheme.titleLarge),
+          Text(tr("本組紀錄"), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 20),
           TextFormField(
             controller: _weight,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: '外加重量（kg）',
+            decoration: InputDecoration(
+              labelText: tr("外加重量（kg）"),
               suffixIcon: Tooltip(
-                message: '記錄器械或啞鈴合計的外加重量；自重動作可填 0，未知則留空。',
+                message: tr("記錄器械或啞鈴合計的外加重量；自重動作可填 0，未知則留空。"),
                 child: Icon(Icons.info_outline, size: 18),
               ),
             ),
@@ -87,7 +89,7 @@ class _SetLogSheetState extends State<SetLogSheet> {
                       !value.isFinite ||
                       value < 0 ||
                       value > 2000
-                  ? '請填寫 0 至 2000 kg，或留空'
+                  ? tr("請填寫 0 至 2000 kg，或留空")
                   : null;
             },
           ),
@@ -95,11 +97,11 @@ class _SetLogSheetState extends State<SetLogSheet> {
           TextFormField(
             controller: _reps,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: '實際完成次數'),
+            decoration: InputDecoration(labelText: tr("實際完成次數")),
             validator: (text) {
               final value = int.tryParse(text?.trim() ?? '');
               return value == null || value < 0 || value > 1000
-                  ? '請填寫 0 至 1000 次'
+                  ? tr("請填寫 0 至 1000 次")
                   : null;
             },
           ),
@@ -107,26 +109,26 @@ class _SetLogSheetState extends State<SetLogSheet> {
           DropdownButtonFormField<int>(
             initialValue: _rir,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: '剩餘次數 RIR',
+            decoration: InputDecoration(
+              labelText: tr("剩餘次數 RIR"),
               suffixIcon: Tooltip(
-                message: '本組結束時，估計還能以相同重量與標準動作再做幾次；不確定可選未記錄。',
+                message: tr("本組結束時，估計還能以相同重量與標準動作再做幾次；不確定可選未記錄。"),
                 child: Icon(Icons.info_outline, size: 18),
               ),
             ),
             items: [
-              const DropdownMenuItem<int>(value: null, child: Text('未記錄')),
+              DropdownMenuItem<int>(value: null, child: Text(tr("未記錄"))),
               for (var value = 0; value <= 10; value++)
                 DropdownMenuItem(
                   value: value,
-                  child: Text(value == 0 ? '0（無剩餘次數）' : '$value'),
+                  child: Text(value == 0 ? tr("0（無剩餘次數）") : '$value'),
                 ),
             ],
             onChanged: _warmup ? null : (value) => setState(() => _rir = value),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('熱身組'),
+            title: Text(tr("熱身組")),
             value: _warmup,
             onChanged: (value) => setState(() => _warmup = value),
           ),
@@ -134,11 +136,11 @@ class _SetLogSheetState extends State<SetLogSheet> {
           FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.check),
-            label: const Text('記錄並結束'),
+            label: Text(tr("記錄並結束")),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, const SetMeasurements()),
-            child: const Text('僅結束計時'),
+            child: Text(tr("僅結束計時")),
           ),
         ],
       ),
