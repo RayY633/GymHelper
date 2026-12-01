@@ -86,6 +86,7 @@ class _LoadRepository extends TrainingLoadRepository {
   Future<TrainingLoadReport> getReport(
     TrainingDateRange range, {
     String? muscle,
+    String? planId,
   }) async => TrainingLoadReport(
     range: range,
     weeklySetLimit: 2,

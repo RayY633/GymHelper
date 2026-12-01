@@ -39,7 +39,7 @@ void main() {
         case 'update':
           final arguments = call.arguments as Map<dynamic, dynamic>;
           if ((arguments['sql'] as String).startsWith('DELETE')) {
-            deleted.add((arguments['arguments'] as List).single as int);
+            deleted.add((arguments['arguments'] as List).first as int);
           }
           return 1;
         default:

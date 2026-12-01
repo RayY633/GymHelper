@@ -77,7 +77,9 @@ but production endpoints must use HTTPS. Configure production URLs with
 `--dart-define=API_BASE_URL=https://your-api.example.com`.
 
 The app saves changes locally. The cloud-upload action in the app bar
-uploads pending changes in order. A failed upload keeps pending records for
+uploads pending changes in dependency order: plans, cycles, then sessions.
+Edits made while an older snapshot is uploading remain queued until their
+updated payload is acknowledged. A failed upload keeps pending records for
 retry. Sync is upload-only: downloading remote changes, multi-device merges,
 and conflict resolution are not implemented.
 
@@ -135,6 +137,27 @@ in a session may be active or resting. Completing all movements marks the
 calendar entry complete. Entries with workout history cannot be removed or
 reassigned.
 
+## Calendar and Repeating Schedules
+
+Create a cycle with an inclusive start/end date, then choose **Schedule plan**
+under Plans (or from the empty training day on Home). Select a cycle and plan:
+
+- **Select dates** lets you toggle multiple dates in the calendar. Dots mark
+  dates that already have plans; different plans can share one day.
+- **Every N days** generates dates between the selected start and end dates.
+  An interval of 2 means the 1st, 3rd, 5th, and so on. Date arithmetic uses
+  calendar days, including month boundaries and daylight-saving transitions.
+
+Review the date preview and the new/skipped counts before saving. An existing
+entry for the same cycle, plan and date is skipped, preserving its ID, completion
+status and training history. This adds occurrences; deselecting a preview date
+does not delete existing entries. Each cycle supports at most 500 entries across
+all plans. Batches are validated and committed atomically against current data.
+
+Repeat rules are expanded into ordinary calendar entries within the selected
+range; they do not schedule beyond it. CSV exports and the existing API retain
+all occurrence dates without a new schema or a background scheduling job.
+
 ## Languages
 
 Choose **My → Language** (**我的 → 语言 / 語言**) to switch between **English**,
@@ -188,6 +211,22 @@ set measurements are preserved; original weight/rest targets cannot be
 reconstructed for historical sessions. The API accepts the same optional fields.
 
 ## Training Analytics
+
+Trends can show **All plans** combined or one selected plan, with an independent
+muscle-group filter. Several plans or sessions on the same day are added together;
+rest days remain on the timeline. The plan summary includes completed/scheduled
+entries, actual completed sets, distinct sessions with completed sets, known
+weight × reps and measurement coverage. Missing measurements remain unknown.
+
+Schedule completion counts use the planned calendar date. Actual sets and volume
+use their set-completion timestamps, so a rescheduled or late workout can appear
+in a different period from its original schedule. Muscle-filtered measurements
+do not change the whole plan's scheduled-entry count.
+
+Personal weekly limits apply to the combined load across all plans for the
+selected muscle scope. Limit controls and warnings are available with All plans
+selected. A single-plan chart omits the global threshold and explains how to
+view it, rather than treating a per-plan subtotal as the combined training load.
 
 The Trends tab now includes a stacked external-volume/load chart and completed
 set chart, plus a default rolling-seven-day attention chart with a personal-limit

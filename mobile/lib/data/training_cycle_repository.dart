@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/training_cycle.dart';
+import '../domain/training_schedule.dart';
+import '../l10n/app_language.dart';
 import 'local_database.dart';
 import 'local_reminder_service.dart';
 
@@ -15,6 +17,142 @@ class TrainingCycleRepository {
 
   final LocalDatabase _localDatabase;
   final LocalReminderService _reminderService;
+
+  /// Append occurrences atomically against the latest stored cycle. A repeat
+  /// rule is materialized as ordinary entries, preserving CSV/API compatibility.
+  Future<TrainingScheduleResult> addScheduledDates(
+    TrainingScheduleRequest request,
+  ) async {
+    if (request.dates.isEmpty) throw ArgumentError(tr('請選擇至少一天'));
+    final dates = request.dates.map(calendarDate).toSet().toList()..sort();
+    if (dates.length > 500) throw ArgumentError(tr('每個週期最多可安排 500 筆'));
+    final db = await _localDatabase.database;
+    final newEntries = <CycleEntry>[];
+    final result = await db.transaction((txn) async {
+      final cycles = await txn.query(
+        'training_cycles',
+        where: 'id = ?',
+        whereArgs: [request.cycleId],
+      );
+      if (cycles.isEmpty) throw StateError(tr('找不到訓練週期'));
+      final row = cycles.single;
+      final startsOn = calendarDate(
+        DateTime.parse(row['starts_on']! as String),
+      );
+      final endsOn = calendarDate(DateTime.parse(row['ends_on']! as String));
+      if (dates.any(
+        (date) => date.isBefore(startsOn) || date.isAfter(endsOn),
+      )) {
+        throw ArgumentError(tr('所選日期必須位於週期內'));
+      }
+      final existing = await _getEntries(txn, request.cycleId);
+      final occupied = existing
+          .where((entry) => entry.planId == request.planId)
+          .map((entry) => _dateString(entry.scheduledDate))
+          .toSet();
+      for (final date in dates) {
+        if (!occupied.contains(_dateString(date))) {
+          newEntries.add(
+            CycleEntry(
+              planId: request.planId,
+              scheduledDate: date,
+              reminderTime: request.reminderTime,
+              reminderMessage: request.reminderMessage,
+            ),
+          );
+        }
+      }
+      if (existing.length + newEntries.length > 500) {
+        throw ArgumentError(tr('每個週期最多可安排 500 筆'));
+      }
+      final cycle = await _normalizeAndValidate(
+        TrainingCycle(
+          id: request.cycleId,
+          name: row['name']! as String,
+          startsOn: startsOn,
+          endsOn: endsOn,
+          entries: [...existing, ...newEntries],
+        ),
+        txn,
+      );
+      if (newEntries.isEmpty) {
+        return TrainingScheduleResult(added: 0, skipped: dates.length);
+      }
+      await txn.rawUpdate(
+        'UPDATE cycle_entries SET position = -position - 1 WHERE cycle_id = ?',
+        [cycle.id],
+      );
+      final existingIds = existing.map((entry) => entry.id).toSet();
+      for (final entry in cycle.entries) {
+        if (existingIds.contains(entry.id)) {
+          await txn.update(
+            'cycle_entries',
+            {'position': entry.position},
+            where: 'id = ?',
+            whereArgs: [entry.id],
+          );
+        } else {
+          await txn.insert('cycle_entries', {
+            'id': entry.id,
+            'cycle_id': cycle.id,
+            'plan_id': entry.planId,
+            'scheduled_date': _dateString(entry.scheduledDate),
+            'completed': 0,
+            'reminder_time': entry.reminderTime,
+            'reminder_message': entry.reminderMessage,
+            'position': entry.position,
+          });
+        }
+      }
+      final now = DateTime.now().toUtc().toIso8601String();
+      await txn.update(
+        'training_cycles',
+        {'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [cycle.id],
+      );
+      final pending = await txn.query(
+        'sync_queue',
+        where: 'entity_id = ? AND operation = ?',
+        whereArgs: [cycle.id, 'upsert_cycle'],
+      );
+      final payload = jsonEncode(cycle.toJson());
+      if (pending.isEmpty) {
+        await txn.insert('sync_queue', {
+          'entity_id': cycle.id,
+          'operation': 'upsert_cycle',
+          'payload': payload,
+          'created_at': now,
+        });
+      } else {
+        await txn.update(
+          'sync_queue',
+          {'payload': payload},
+          where: 'entity_id = ? AND operation = ?',
+          whereArgs: [cycle.id, 'upsert_cycle'],
+        );
+      }
+      return TrainingScheduleResult(
+        added: newEntries.length,
+        skipped: dates.length - newEntries.length,
+      );
+    });
+    var failed = 0;
+    for (final entry in newEntries.where(
+      (entry) => entry.reminderTime != null,
+    )) {
+      try {
+        await _reminderService.apply(entry);
+      } catch (_) {
+        failed++;
+      }
+    }
+    return TrainingScheduleResult(
+      added: result.added,
+      skipped: result.skipped,
+      failedReminders: failed,
+    );
+  }
 
   Future<void> save(TrainingCycle cycle) async {
     final db = await _localDatabase.database;
@@ -206,7 +344,7 @@ class TrainingCycleRepository {
 
   Future<TrainingCycle> _normalizeAndValidate(
     TrainingCycle cycle,
-    Database db,
+    DatabaseExecutor db,
   ) async {
     final name = cycle.name.trim();
     final startsOn = _dateOnly(cycle.startsOn);

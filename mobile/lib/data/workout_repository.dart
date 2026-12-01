@@ -52,7 +52,21 @@ class WorkoutRepository {
 
   Future<int> syncPending() async {
     final db = await _localDatabase.database;
-    final pending = await db.query('sync_queue', orderBy: 'id ASC');
+    final pending = (await db.query('sync_queue', orderBy: 'id ASC')).toList();
+    // Coalescing later edits can move a parent behind an older session.
+    // Upload the latest plan/cycle snapshots before their dependent sessions.
+    const priority = {
+      'upsert_plan': 0,
+      'upsert_cycle': 1,
+      'upsert_session': 2,
+      'upsert': 3,
+    };
+    pending.sort((a, b) {
+      final rank = (priority[a['operation']] ?? 3).compareTo(
+        priority[b['operation']] ?? 3,
+      );
+      return rank != 0 ? rank : (a['id']! as int).compareTo(b['id']! as int);
+    });
     var synced = 0;
 
     for (final item in pending) {
@@ -75,7 +89,13 @@ class WorkoutRepository {
           endpoint,
         );
       }
-      await db.delete('sync_queue', where: 'id = ?', whereArgs: [item['id']]);
+      // A user may edit this pending snapshot while its previous payload is
+      // uploading. Acknowledge only the exact version accepted by the server.
+      await db.delete(
+        'sync_queue',
+        where: 'id = ? AND payload = ?',
+        whereArgs: [item['id'], item['payload']],
+      );
       synced++;
     }
     return synced;

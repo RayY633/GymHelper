@@ -15,11 +15,15 @@ class TrainingLoadPanel extends StatefulWidget {
   const TrainingLoadPanel({
     required this.range,
     this.muscle,
+    this.planId,
+    this.planName,
     this.repository,
     super.key,
   });
   final TrainingDateRange range;
   final String? muscle;
+  final String? planId;
+  final String? planName;
   final TrainingLoadRepository? repository;
 
   @override
@@ -43,7 +47,9 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
   @override
   void didUpdateWidget(covariant TrainingLoadPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.range != widget.range || oldWidget.muscle != widget.muscle) {
+    if (oldWidget.range != widget.range ||
+        oldWidget.muscle != widget.muscle ||
+        oldWidget.planId != widget.planId) {
       _load();
     }
   }
@@ -58,6 +64,7 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
       final report = await _repository.getReport(
         widget.range,
         muscle: widget.muscle,
+        planId: widget.planId,
       );
       if (!mounted || request != _request) return;
       setState(() {
@@ -160,7 +167,12 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
           children: [
             Expanded(
               child: Text(
-                tr("{0}負荷", [widget.muscle ?? tr("全部訓練")]),
+                widget.planName == null
+                    ? tr("{0}負荷", [widget.muscle ?? tr("全部訓練")])
+                    : tr('{0} · {1}負荷', [
+                        widget.planName,
+                        widget.muscle ?? tr('全部肌肉群'),
+                      ]),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
@@ -172,23 +184,29 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
           ],
         ),
         const SizedBox(height: 8),
-        FilledButton(
-          onPressed: report == null || _loading ? null : _editLimit,
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFBCDF75),
-            foregroundColor: const Color(0xFF191D21),
-            minimumSize: const Size.fromHeight(56),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+        if (widget.planId == null)
+          FilledButton(
+            onPressed: report == null || _loading ? null : _editLimit,
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFBCDF75),
+              foregroundColor: const Color(0xFF191D21),
+              minimumSize: const Size.fromHeight(56),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            textStyle: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            child: Text(tr("設定週組數上限")),
+          )
+        else
+          Text(
+            tr('個人週上限以全部計劃的合計判斷；請切換至全部計劃查看。'),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          child: Text(tr("設定週組數上限")),
-        ),
         const SizedBox(height: 16),
         if (_loading)
           const Center(
@@ -224,7 +242,10 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
           ),
           const SizedBox(height: 16),
           if (_unit == _LoadUnit.weekly)
-            WeeklyLoadChart(report: report)
+            WeeklyLoadChart(
+              report: report,
+              limitNotice: widget.planId == null ? null : tr('週上限以全部計劃合計比較'),
+            )
           else ...[
             Text(
               _unit == _LoadUnit.volume
@@ -288,7 +309,9 @@ class _TrainingLoadPanelState extends State<TrainingLoadPanel> {
             children: [
               Expanded(
                 child: Text(
-                  report.limitExceeded
+                  widget.planId != null
+                      ? tr('週上限以全部計劃合計比較')
+                      : report.limitExceeded
                       ? tr("超出自訂週組數上限")
                       : report.weeklySetLimit == null
                       ? tr("尚未設定週組數上限")

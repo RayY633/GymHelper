@@ -32,6 +32,10 @@ within its record type. Preserve IDs to restore relationships.
 | workout | Standalone legacy workout and notes | — |
 | weekly_limit | Local personal limit per muscle or all training | record_id is JSON null for all training, or a JSON muscle-name string |
 
+Multi-date selections and every-N-day schedules are exported as ordinary
+`calendar_entry` rows, one per scheduled occurrence. Several different plans
+can share a date. Keep their distinct IDs; do not deduplicate by date alone.
+
 For AI analysis or a spreadsheet, filter `record_type=set`. Each set includes
 readable `context_*` columns for the plan, date, movement, muscles and original
 targets. These are derived from the related entities; the importer checks their

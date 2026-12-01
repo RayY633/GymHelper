@@ -66,6 +66,12 @@ load monitoring, not a biomechanical model of force, joint torque, or work.
    line. These are not biological danger thresholds. Gray points
    identify windows containing unknown-effort sets, making the count a lower bound.
    The app never labels a person safe, optimally stimulated, or overtrained.
+8. All-plans charts sum every matching completed set, including multiple plans
+   on the same day. A selected plan and muscle filter the measurements together.
+   Personal weekly thresholds remain combined-load limits, so single-plan charts
+   omit the global threshold rather than suggesting their subtotal represents
+   all training. Planned-date schedule counts are separate from actual
+   completion-date set and volume counts.
 
 ## Data and Compatibility
 

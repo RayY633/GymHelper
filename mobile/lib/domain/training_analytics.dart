@@ -23,16 +23,40 @@ class TrainingMetrics {
     this.completedSets = 0,
     this.targetReps = 0,
     this.sessions = 0,
+    this.measuredSets = 0,
+    this.volume = 0,
   });
 
   final int completedSets;
   final int targetReps;
   final int sessions;
+  final int measuredSets;
+  final double volume;
+}
+
+class TrainingPlanAnalytics {
+  const TrainingPlanAnalytics({
+    required this.id,
+    required this.name,
+    required this.total,
+    required this.byMuscle,
+    this.scheduled = 0,
+    this.completedScheduled = 0,
+  });
+  final String id, name;
+  final TrainingMetrics total;
+  final Map<String, TrainingMetrics> byMuscle;
+  final int scheduled, completedScheduled;
 }
 
 class TrainingAnalytics {
-  const TrainingAnalytics({required this.total, required this.byMuscle});
+  const TrainingAnalytics({
+    required this.total,
+    required this.byMuscle,
+    this.byPlan = const {},
+  });
 
   final TrainingMetrics total;
   final Map<String, TrainingMetrics> byMuscle;
+  final Map<String, TrainingPlanAnalytics> byPlan;
 }

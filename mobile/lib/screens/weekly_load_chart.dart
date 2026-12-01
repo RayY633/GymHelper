@@ -7,8 +7,9 @@ import '../l10n/app_language.dart';
 import '../domain/training_load.dart';
 
 class WeeklyLoadChart extends StatefulWidget {
-  const WeeklyLoadChart({required this.report, super.key});
+  const WeeklyLoadChart({required this.report, this.limitNotice, super.key});
   final TrainingLoadReport report;
+  final String? limitNotice;
 
   @override
   State<WeeklyLoadChart> createState() => _WeeklyLoadChartState();
@@ -96,13 +97,14 @@ class _WeeklyLoadChartState extends State<WeeklyLoadChart> {
         ),
         const SizedBox(height: 8),
         Text(
-          exceeded
-              ? tr("超出個人上限 {0} 組", [selected.hardSets - limit])
-              : windowDays != 7
-              ? tr("依所選 {0} 天統計；週上限另以 7 天比較", [windowDays])
-              : limit == null
-              ? tr("未設定個人上限")
-              : tr("個人上限 {0} 組", [limit]),
+          widget.limitNotice ??
+              (exceeded
+                  ? tr("超出個人上限 {0} 組", [selected.hardSets - limit])
+                  : windowDays != 7
+                  ? tr("依所選 {0} 天統計；週上限另以 7 天比較", [windowDays])
+                  : limit == null
+                  ? tr("未設定個人上限")
+                  : tr("個人上限 {0} 組", [limit])),
           style: TextStyle(color: exceeded ? _yellow : _gray, fontSize: 12),
         ),
         const SizedBox(height: 18),

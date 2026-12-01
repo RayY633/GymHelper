@@ -34,6 +34,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   _Period _period = _Period.week;
   TrainingAnalytics? _analytics;
   String? _muscle;
+  String? _planId;
   String? _error;
   bool _loading = true;
   int _request = 0;
@@ -55,6 +56,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       if (!mounted || request != _request) return;
       setState(() {
         _analytics = analytics;
+        if (!analytics.byPlan.containsKey(_planId)) _planId = null;
         if (!analytics.byMuscle.containsKey(_muscle)) {
           _muscle = null;
         }
@@ -117,7 +119,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       20.0,
       (MediaQuery.sizeOf(context).width - 680) / 2,
     );
-    final muscleMetrics = analytics?.byMuscle[_muscle];
+    final selectedPlan = analytics?.byPlan[_planId];
+    final scopeMuscles =
+        selectedPlan?.byMuscle ??
+        analytics?.byMuscle ??
+        const <String, TrainingMetrics>{};
+    final scopeTotal =
+        selectedPlan?.total ?? analytics?.total ?? const TrainingMetrics();
+    final selectedMetrics = _muscle == null
+        ? scopeTotal
+        : scopeMuscles[_muscle] ?? const TrainingMetrics();
     return Scaffold(
       appBar: AppBar(
         title: Text(tr("訓練統計")),
@@ -181,7 +192,30 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               )
             else if (analytics != null) ...[
               DropdownButtonFormField<String>(
-                key: ValueKey(_muscle),
+                key: ValueKey(('plan', _planId)),
+                initialValue: _planId,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: tr('訓練計劃')),
+                items: [
+                  DropdownMenuItem<String>(
+                    value: null,
+                    child: Text(tr('全部計劃')),
+                  ),
+                  for (final plan in analytics.byPlan.values)
+                    DropdownMenuItem(
+                      value: plan.id,
+                      child: Text(
+                        plan.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _planId = value),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                key: ValueKey(('muscle', _muscle)),
                 initialValue: _muscle,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: tr("肌肉群")),
@@ -207,9 +241,54 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               TrainingLoadPanel(
                 range: _range,
                 muscle: _muscle,
+                planId: _planId,
+                planName: selectedPlan?.name,
                 repository: widget.loadRepository,
               ),
               const SizedBox(height: 24),
+              if (analytics.byPlan.isNotEmpty) ...[
+                Text(
+                  tr('各計劃摘要'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  tr('排程按預定日期統計；組數與負荷按實際完成日期及目前篩選統計。'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                for (final plan in analytics.byPlan.values.where(
+                  (plan) => _planId == null || plan.id == _planId,
+                ))
+                  Card(
+                    margin: const EdgeInsets.only(top: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            plan.name,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            tr('排程完成 {0}/{1}', [
+                              plan.completedScheduled,
+                              plan.scheduled,
+                            ]),
+                          ),
+                          _PlanActualMetrics(
+                            metrics: _muscle == null
+                                ? plan.total
+                                : plan.byMuscle[_muscle] ??
+                                      const TrainingMetrics(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 24),
+              ],
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: Text(tr("組數摘要")),
@@ -218,7 +297,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     _muscle ?? tr("全部訓練"),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  _MetricsList(metrics: muscleMetrics ?? analytics.total),
+                  _MetricsList(metrics: selectedMetrics),
                 ],
               ),
             ],
@@ -230,6 +309,32 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   String _formatDate(DateTime date) =>
       '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
+}
+
+class _PlanActualMetrics extends StatelessWidget {
+  const _PlanActualMetrics({required this.metrics});
+  final TrainingMetrics metrics;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 8),
+      Text(
+        tr('已完成 {0} 組 · {1} 場訓練', [metrics.completedSets, metrics.sessions]),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        metrics.completedSets > 0 && metrics.measuredSets == 0
+            ? tr('負荷量待補')
+            : tr('已記錄負荷量 {0} kg·次', [metrics.volume.toStringAsFixed(0)]),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        tr('重量／次數完整 {0}/{1} 組', [metrics.measuredSets, metrics.completedSets]),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
+  );
 }
 
 class _MetricsList extends StatelessWidget {

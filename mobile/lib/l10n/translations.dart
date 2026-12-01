@@ -747,4 +747,73 @@ const translations = <String, (String, String)>{
   "語言": ("语言", "Language"),
   "無法儲存語言設定": ("无法保存语言设置", "Could not save your language preference"),
   "、": ("、", ", "),
+  '間隔需為 1–365 天': ('间隔需为 1–365 天', 'Use an interval of 1–365 days'),
+  '結束日期不可早於開始日期': (
+    '结束日期不可早于开始日期',
+    'The end date cannot be before the start date',
+  ),
+  '每個週期最多可安排 500 筆': (
+    '每个周期最多可安排 500 笔',
+    'A cycle can contain at most 500 scheduled entries',
+  ),
+  '請選擇至少一天': ('请选择至少一天', 'Select at least one date'),
+  '找不到訓練週期': ('找不到训练周期', 'Training cycle not found'),
+  '所選日期必須位於週期內': ('所选日期必须位于周期内', 'Selected dates must be within the cycle'),
+  '選取日期': ('选取日期', 'Select dates'),
+  '每隔幾天': ('每隔几天', 'Every N days'),
+  '間隔天數': ('间隔天数', 'Days between sessions'),
+  '每 2 天一次：例如 1 日、3 日、5 日。': (
+    '每 2 天一次：例如 1 日、3 日、5 日。',
+    'Every 2 days means the 1st, 3rd, 5th, and so on.',
+  ),
+  '只安排所選起訖日期內的日子，不會延伸至下一個週期。': (
+    '只安排所选起止日期内的日子，不会延伸至下一个周期。',
+    'Only dates within this start/end range are scheduled; the rule does not extend into another cycle.',
+  ),
+  '點選日曆可選取多天，再點一次可取消選取。': (
+    '点击日历可选取多天，再点一次可取消选取。',
+    'Select multiple calendar dates. Tap a selected date again to remove it.',
+  ),
+  '圓點代表當日已有計劃，可再安排其他計劃。': (
+    '圆点代表当日已有计划，可再安排其他计划。',
+    'A dot marks a date with an existing plan. Other plans can share the date.',
+  ),
+  '將新增 {0} 筆，略過 {1} 筆已有安排': (
+    '将新增 {0} 笔，略过 {1} 笔已有安排',
+    '{0} new entries; {1} existing entries will be skipped',
+  ),
+  '另有 {0} 天': ('另有 {0} 天', '{0} more dates'),
+  '同一週期、同一計劃、同一天的既有安排會略過；既有訓練紀錄不會變更。': (
+    '同一周期、同一计划、同一天的已有安排会跳过；已有训练记录不会变更。',
+    'An existing entry for the same cycle, plan and date is skipped. Existing workout records are preserved.',
+  ),
+  '上一個月': ('上一个月', 'Previous month'),
+  '下一個月': ('下一个月', 'Next month'),
+  '請先建立訓練週期': ('请先建立训练周期', 'Create a training cycle first'),
+  '安排已儲存，但部分提醒未能設定': (
+    '安排已保存，但部分提醒未能设置',
+    'Schedule saved, but some reminders could not be set',
+  ),
+  '已新增 {0} 筆安排，略過 {1} 筆重複安排': (
+    '已新增 {0} 笔安排，跳过 {1} 笔重复安排',
+    'Added {0} scheduled entries; skipped {1} duplicates',
+  ),
+  '全部計劃': ('全部计划', 'All plans'),
+  '全部肌肉群': ('全部肌肉群', 'All muscle groups'),
+  '{0} · {1}負荷': ('{0} · {1}负荷', '{0} · {1}: training load'),
+  '各計劃摘要': ('各计划摘要', 'Summary by plan'),
+  '排程按預定日期統計；組數與負荷按實際完成日期及目前篩選統計。': (
+    '排程按预定日期统计；组数与负荷按实际完成日期及当前筛选统计。',
+    'Schedules use planned dates; sets and volume use actual completion dates and the current filters.',
+  ),
+  '排程完成 {0}/{1}': ('排程完成 {0}/{1}', 'Scheduled entries completed: {0}/{1}'),
+  '已完成 {0} 組 · {1} 場訓練': (
+    '已完成 {0} 组 · {1} 场训练',
+    'Completed sets: {0} · Training sessions: {1}',
+  ),
+  '個人週上限以全部計劃的合計判斷；請切換至全部計劃查看。': (
+    '个人周上限以全部计划的合计判断；请切换至全部计划查看。',
+    'Personal weekly limits apply to the combined load of all plans. Select All plans to view them.',
+  ),
+  '週上限以全部計劃合計比較': ('周上限以全部计划合计比较', 'Weekly limits use all plans combined'),
 };

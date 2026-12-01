@@ -8,6 +8,59 @@ import 'package:gymhelper/screens/analytics_screen.dart';
 
 void main() {
   testWidgets(
+    'plan selection scopes the chart, summaries and muscle totals together',
+    (tester) async {
+      final load = _ScopedLoadRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AnalyticsScreen(
+            repository: _MultiPlanAnalyticsRepository(),
+            loadRepository: load,
+            today: DateTime(2026, 10, 4),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(load.planIds.last, isNull);
+      expect(find.text('設定週組數上限'), findsOneWidget);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Push').last);
+      await tester.pumpAndSettle();
+      expect(load.planIds.last, 'a');
+      expect(find.text('Push · 全部肌肉群負荷'), findsOneWidget);
+      expect(find.text('設定週組數上限'), findsNothing);
+      expect(find.text('週上限以全部計劃合計比較'), findsWidgets);
+      expect(find.text('Pull'), findsNothing);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('chest').last);
+      await tester.pumpAndSettle();
+      expect(load.muscles.last, 'chest');
+      expect(load.planIds.last, 'a');
+      expect(find.text('Push · chest負荷'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('已完成 1 組 · 1 場訓練'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('已完成 1 組 · 1 場訓練'), findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byType(DropdownButtonFormField<String>).first,
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('全部計劃').last);
+      await tester.pumpAndSettle();
+      expect(load.planIds.last, isNull);
+      expect(load.muscles.last, 'chest');
+      expect(find.text('設定週組數上限'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'shows weekly totals and changes the selected muscle on a small phone',
     (tester) async {
       tester.view.physicalSize = const Size(320, 740);
@@ -27,14 +80,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.ranges.single.start, DateTime(2026, 9, 28));
       expect(find.text('全部訓練負荷'), findsOneWidget);
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('chest').last);
       await tester.pumpAndSettle();
       expect(find.text('chest負荷'), findsOneWidget);
 
-      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.ensureVisible(
+        find.byType(DropdownButtonFormField<String>).last,
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('triceps').last);
       await tester.pumpAndSettle();
@@ -103,6 +158,73 @@ void main() {
   });
 }
 
+class _MultiPlanAnalyticsRepository extends TrainingAnalyticsRepository {
+  @override
+  Future<TrainingAnalytics> getSummary(TrainingDateRange range) async =>
+      const TrainingAnalytics(
+        total: TrainingMetrics(completedSets: 3, sessions: 3),
+        byMuscle: {
+          'chest': TrainingMetrics(completedSets: 1, sessions: 1),
+          'back': TrainingMetrics(completedSets: 2, sessions: 2),
+        },
+        byPlan: {
+          'a': TrainingPlanAnalytics(
+            id: 'a',
+            name: 'Push',
+            total: TrainingMetrics(
+              completedSets: 1,
+              sessions: 1,
+              measuredSets: 1,
+              volume: 100,
+            ),
+            byMuscle: {
+              'chest': TrainingMetrics(
+                completedSets: 1,
+                sessions: 1,
+                measuredSets: 1,
+                volume: 100,
+              ),
+            },
+            scheduled: 2,
+            completedScheduled: 1,
+          ),
+          'b': TrainingPlanAnalytics(
+            id: 'b',
+            name: 'Pull',
+            total: TrainingMetrics(completedSets: 2, sessions: 2),
+            byMuscle: {'back': TrainingMetrics(completedSets: 2, sessions: 2)},
+            scheduled: 3,
+            completedScheduled: 2,
+          ),
+        },
+      );
+}
+
+class _ScopedLoadRepository extends TrainingLoadRepository {
+  final planIds = <String?>[];
+  final muscles = <String?>[];
+  @override
+  Future<TrainingLoadReport> getReport(
+    TrainingDateRange range, {
+    String? muscle,
+    String? planId,
+  }) async {
+    planIds.add(planId);
+    muscles.add(muscle);
+    return TrainingLoadReport(
+      range: range,
+      days: [
+        TrainingLoadDay(
+          date: range.end,
+          sets: planId == null ? 3 : 1,
+          hardSets: planId == null ? 3 : 1,
+        ),
+      ],
+      weeklySetLimit: planId == null ? 2 : null,
+    );
+  }
+}
+
 class _AnalyticsRepository extends TrainingAnalyticsRepository {
   final ranges = <TrainingDateRange>[];
   bool fail = false;
@@ -130,5 +252,6 @@ class _LoadRepository extends TrainingLoadRepository {
   Future<TrainingLoadReport> getReport(
     TrainingDateRange range, {
     String? muscle,
+    String? planId,
   }) async => TrainingLoadReport(range: range, days: const []);
 }

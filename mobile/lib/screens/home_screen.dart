@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
@@ -12,9 +11,11 @@ import '../data/training_csv.dart';
 import '../domain/training_cycle.dart';
 import '../domain/training_execution.dart';
 import '../domain/training_plan.dart';
+import '../domain/training_schedule.dart';
 import 'analytics_screen.dart';
 import 'training_session_screen.dart';
 import 'training_dashboard.dart';
+import 'training_schedule_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -222,47 +223,28 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _assignPlanToDate() async {
-    final eligibleCycles = _cycles
-        .where((cycle) {
-          final date = _dateOnly(_selectedDate);
-          return !date.isBefore(_dateOnly(cycle.startsOn)) &&
-              !date.isAfter(_dateOnly(cycle.endsOn));
-        })
-        .toList(growable: false);
-    if (_plans.isEmpty || eligibleCycles.isEmpty) {
-      _showMessage(_plans.isEmpty ? tr("請先建立訓練計劃") : tr("選定日期沒有涵蓋中的週期，請先建立週期"));
+    if (_plans.isEmpty || _cycles.isEmpty) {
+      _showMessage(_plans.isEmpty ? tr("請先建立訓練計劃") : tr("請先建立訓練週期"));
       return;
     }
-    final selection = await showDialog<_ScheduleSelection>(
-      context: context,
-      builder: (context) => _ScheduleDialog(
-        plans: _plans,
-        cycles: eligibleCycles,
-        date: _selectedDate,
+    final selection = await Navigator.of(context).push<TrainingScheduleRequest>(
+      MaterialPageRoute(
+        builder: (context) => TrainingScheduleScreen(
+          plans: _plans,
+          cycles: _cycles,
+          initialDate: _selectedDate,
+        ),
       ),
     );
     if (selection == null) return;
-    final cycle = eligibleCycles.firstWhere(
-      (item) => item.id == selection.cycleId,
-    );
-    final entry = CycleEntry(
-      planId: selection.planId,
-      scheduledDate: _selectedDate,
-      reminderTime: selection.reminderTime,
-      reminderMessage: selection.reminderMessage,
-    );
     try {
-      await _cycleRepository.save(
-        TrainingCycle(
-          id: cycle.id,
-          name: cycle.name,
-          startsOn: cycle.startsOn,
-          endsOn: cycle.endsOn,
-          entries: [...cycle.entries, entry],
-        ),
-      );
+      final result = await _cycleRepository.addScheduledDates(selection);
       await _reload();
-      _showMessage(tr("已加入日曆"));
+      _showMessage(
+        result.failedReminders > 0
+            ? tr('安排已儲存，但部分提醒未能設定')
+            : tr('已新增 {0} 筆安排，略過 {1} 筆重複安排', [result.added, result.skipped]),
+      );
     } catch (error) {
       _showMessage(tr("無法加入日曆：{0}", [error]));
     }
@@ -1188,153 +1170,6 @@ class _CycleEditorDialogState extends State<_CycleEditorDialog> {
       FilledButton(onPressed: _save, child: Text(tr("建立"))),
     ],
   );
-}
-
-class _ScheduleDialog extends StatefulWidget {
-  const _ScheduleDialog({
-    required this.plans,
-    required this.cycles,
-    required this.date,
-  });
-
-  final List<TrainingPlan> plans;
-  final List<TrainingCycle> cycles;
-  final DateTime date;
-
-  @override
-  State<_ScheduleDialog> createState() => _ScheduleDialogState();
-}
-
-class _ScheduleDialogState extends State<_ScheduleDialog> {
-  late String _planId = widget.plans.first.id;
-  late String _cycleId = widget.cycles.first.id;
-  bool _remind = false;
-  TimeOfDay _reminderTime = const TimeOfDay(hour: 18, minute: 0);
-  final _messageController = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _messageController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickTime() async {
-    final time = await showTimePicker(
-      context: context,
-      initialTime: _reminderTime,
-    );
-    if (time != null) setState(() => _reminderTime = time);
-  }
-
-  void _save() {
-    final message = _messageController.text.trim();
-    if (_remind && message.isEmpty) {
-      setState(() => _error = tr("請輸入提醒訊息"));
-      return;
-    }
-    Navigator.pop(
-      context,
-      _ScheduleSelection(
-        planId: _planId,
-        cycleId: _cycleId,
-        reminderTime: _remind
-            ? '${_reminderTime.hour.toString().padLeft(2, '0')}:'
-                  '${_reminderTime.minute.toString().padLeft(2, '0')}'
-            : null,
-        reminderMessage: _remind ? message : '',
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(tr("安排 {0}", [_formatDate(widget.date)])),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DropdownButtonFormField<String>(
-            initialValue: _cycleId,
-            decoration: InputDecoration(labelText: tr("訓練週期")),
-            items: widget.cycles
-                .map(
-                  (cycle) => DropdownMenuItem(
-                    value: cycle.id,
-                    child: Text(cycle.name),
-                  ),
-                )
-                .toList(growable: false),
-            onChanged: (value) {
-              if (value != null) setState(() => _cycleId = value);
-            },
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _planId,
-            decoration: InputDecoration(labelText: tr("訓練計劃")),
-            items: widget.plans
-                .map(
-                  (plan) =>
-                      DropdownMenuItem(value: plan.id, child: Text(plan.name)),
-                )
-                .toList(growable: false),
-            onChanged: (value) {
-              if (value != null) setState(() => _planId = value);
-            },
-          ),
-          if (!kIsWeb)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(tr("設定提醒")),
-              value: _remind,
-              onChanged: (value) => setState(() => _remind = value),
-            ),
-          if (_remind) ...[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(tr("提醒時間")),
-              trailing: TextButton(
-                onPressed: _pickTime,
-                child: Text(_reminderTime.format(context)),
-              ),
-            ),
-            TextField(
-              controller: _messageController,
-              decoration: InputDecoration(labelText: tr("提醒訊息")),
-              maxLength: 200,
-            ),
-          ],
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(tr("取消")),
-      ),
-      FilledButton(onPressed: _save, child: Text(tr("加入日曆"))),
-    ],
-  );
-}
-
-class _ScheduleSelection {
-  const _ScheduleSelection({
-    required this.planId,
-    required this.cycleId,
-    required this.reminderTime,
-    required this.reminderMessage,
-  });
-
-  final String planId;
-  final String cycleId;
-  final String? reminderTime;
-  final String reminderMessage;
 }
 
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);

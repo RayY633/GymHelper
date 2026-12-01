@@ -13,6 +13,7 @@ class TrainingLoadRepository {
   Future<TrainingLoadReport> getReport(
     TrainingDateRange range, {
     String? muscle,
+    String? planId,
   }) async {
     final db = await _localDatabase.database;
     return db.transaction((txn) async {
@@ -20,9 +21,11 @@ class TrainingLoadRepository {
         '''
         SELECT s.ended_at, s.weight_kg, s.actual_reps, s.rir, s.is_warmup, m.body_parts
         FROM movement_sets s JOIN session_movements m ON m.id = s.movement_id
+        JOIN workout_sessions w ON w.id = m.session_id
         WHERE s.ended_at IS NOT NULL
           AND julianday(s.ended_at) >= julianday(?)
           AND julianday(s.ended_at) < julianday(?)
+          AND (? IS NULL OR w.plan_id = ?)
         ORDER BY julianday(s.ended_at)
       ''',
         [
@@ -36,6 +39,8 @@ class TrainingLoadRepository {
                 ),
           ).toUtc().toIso8601String(),
           range.endExclusive.toUtc().toIso8601String(),
+          planId,
+          planId,
         ],
       );
       final limits = await txn.query(
@@ -69,7 +74,7 @@ class TrainingLoadRepository {
           for (final key in keys)
             if (key < calendarDayIndex(range.start)) days[key]!.result,
         ],
-        weeklySetLimit: limits.isEmpty
+        weeklySetLimit: planId != null || limits.isEmpty
             ? null
             : limits.single['weekly_sets']! as int,
       );
