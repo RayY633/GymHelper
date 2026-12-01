@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Check formatting
+        working-directory: server
+        run: test -z "$(gofmt -l .)"
+      - name: Test
+        working-directory: server
+        run: go test -race ./...
+      - name: Vet
+        working-directory: server
+        run: go vet ./...
+      - name: Build
+        working-directory: server
+        run: go build ./...
+      - name: Check Compose configuration
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        run: docker compose config --quiet
+      - name: Build API container
+        run: docker build server
+
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        working-directory: mobile
+        run: flutter pub get --enforce-lockfile
+      - name: Check formatting
+        working-directory: mobile
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        working-directory: mobile
+        run: flutter analyze
+      - name: Test
+        working-directory: mobile
+        run: flutter test
+      - name: Prepare SQLite Web assets
+        working-directory: mobile
+        run: dart run sqflite_common_ffi_web:setup
+      - name: Build Web
+        working-directory: mobile
+        run: flutter build web
